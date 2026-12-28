@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aadrika Agro Trading</title>
 <style>
-*{box-sizing:border-box;font-family:Georgia,serif}body{margin:0;background:#fff8ee;padding-bottom:140px;color:#5b2c0d}
+*{box-sizing:border-box;font-family:Georgia,serif}body{margin:0;background:#fff8ee;padding-bottom:190px;color:#5b2c0d}
 header{background:linear-gradient(180deg,#fff,#fff1dc);text-align:center;padding:15px 12px 9px;border-bottom:3px solid #f39c12;position:relative}
 .logo{font-size:31px;letter-spacing:3px;color:#d35400;font-weight:bold}.logo small{display:block;font-size:10px;letter-spacing:4px;color:#b9770e}
 #logout{position:absolute;right:10px;top:12px;width:auto;padding:7px 13px;font-size:13px;background:#fff;color:#c0392b;border:1.5px solid #e74c3c}
@@ -22,8 +22,8 @@ button{width:100%;padding:12px;border:0;border-radius:24px;background:linear-gra
 .badge{background:#fdebd0;color:#b9770e;padding:4px 10px;border-radius:14px;font-size:12px;font-weight:bold}
 .ok{background:#d5f5e3;color:#1e8449}.no{background:#fadbd8;color:#c0392b}
 .small{width:auto;padding:8px 12px;font-size:14px}.green{background:#27ae60}.red{background:#fff;color:#c0392b;border:1.5px solid #e74c3c}.del{background:#e74c3c}.grey{background:#7f8c8d}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:grid;grid-template-columns:repeat(6,1fr);border-top:2px solid #f39c12}
-nav button{background:none;color:#935116;border-radius:0;font-size:11px;padding:8px 1px;margin:0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid #f39c12;z-index:5}
+nav button{background:none;color:#935116;border-radius:0;font-size:12px;padding:9px 1px;margin:0}
 nav button.on{color:#d35400;background:#fff3e0}
 .sec{display:none}.sec.on{display:block}.due{color:#c0392b;font-weight:bold}.profit{color:#1e8449;font-weight:bold}.loss{color:#c0392b;font-weight:bold}
 #login{position:fixed;inset:0;background:linear-gradient(180deg,#fff8ee,#fdebd0);z-index:9;display:flex;align-items:center;justify-content:center;padding:20px}
@@ -63,7 +63,7 @@ if(btn)btn.classList.add('on');window.scrollTo(0,0)}
 <header><button id="logout" onclick="location.reload()">লগ আউট</button>
 <div class="logo">🌾 AADRIKA<small>AGRO TRADING · PURE RICE · GLOBAL TRADE</small></div>
 <p id="who" style="margin:6px 0 0;color:#935116">Admin · Aadrika Agro Trading</p></header>
-<div class="banner"><h1 id="bannerTitle">PADDY PURCHASE</h1><p>A P P R O V A L</p></div>
+<div class="banner"><h1>PADDY PURCHASE</h1><p>A P P R O V A L</p></div>
 <main>
 <section id="home" class="sec on"><h2>Dashboard</h2><div id="notify"></div><div class="grid">
 <div class="card"><span>নতুন বুকিং (ট্যাগ বাকি)</span><b id="tNew">0</b></div>
@@ -205,4 +205,74 @@ if(btn)btn.classList.add('on');window.scrollTo(0,0)}
 </main>
 <footer>AADRIKA AGRO TRADING<br><small>Quality · Trust · Commitment</small></footer>
 <nav id="nav">
-<button data-s="home" class="on" onclick="show('home',this)">
+<button data-s="home" class="on" onclick="show('home',this)">🏠 Dashboard</button>
+<button data-s="booking" onclick="show('booking',this)">📅 Bookings</button>
+<button data-s="approval" onclick="show('approval',this)">✅ Approval</button>
+<button data-s="purchase" onclick="show('purchase',this)">🌾 Purchase</button>
+<button data-s="load" onclick="show('load',this)">🚚 Load Report</button>
+<button data-s="profit" onclick="show('profit',this)">📈 Profit/Loss</button>
+<button data-s="payment" onclick="show('payment',this)">💰 Payment</button>
+<button data-s="party" onclick="show('party',this)">👥 Parties</button>
+<button data-s="labour" onclick="show('labour',this)">👷 Labour</button>
+<button data-s="vehicle" onclick="show('vehicle',this)">🚚 Vehicle</button>
+<button data-s="mill" onclick="show('mill',this)">🏭 Mill</button></nav>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyA_nB02bCGJaXYBkQ8KWB1DrkL7WsYQ8yA",authDomain:"aadrika-agro-trading-72ef5.firebaseapp.com",projectId:"aadrika-agro-trading-72ef5",storageBucket:"aadrika-agro-trading-72ef5.firebasestorage.app",messagingSenderId:"367806412040",appId:"1:367806412040:web:b3879d6e2b6be4138fe8bd"};
+let db=null;try{firebase.initializeApp(firebaseConfig);db=firebase.firestore()}catch(e){}
+const $=id=>document.getElementById(id),today=()=>new Date().toISOString().slice(0,10),R=n=>'₹'+Math.round(n||0).toLocaleString('en-IN');
+let BOOK=[],PARTY=[],LAB=[],VEH=[],MILL=[],PAY=[],ATT=[],FUEL=[],MILLPAY=[],DRIVERS=[],tagId=null;
+let PADDY=['Swarna','Minikit','Ratna','MTU-7029','IR-64','Gobindobhog','Shatabdi','Hybrid'];
+function norm(x){x=x||{};
+x.bookingNo=x.bookingNo||x.booking_no||x.no||'';x.purchaseNo=x.purchaseNo||'';
+x.party=x.party||x.partyName||x.name||'';x.phone=x.phone||x.mobile||'';
+x.paddy=x.paddy||x.paddyName||'';x.estQ=x.estQ||x.qty||x.quantity||0;
+x.rate=x.rate||x.price||0;x.advance=x.advance||0;x.date=x.date||today();
+x.status=x.status||'Booked';x.loadQ=x.loadQ||x.actualQ||0;
+x.millQ=x.millQ||0;x.saleRate=x.saleRate||0;
+x.vehicle=x.vehicle||x.vehicleNo||'';x.labours=x.labours||x.labour||'';
+x.drivers=x.drivers||x.driver||'';x.mill=x.mill||x.millName||'';return x}
+function listen(names,setter){let store={};
+names.forEach(n=>{db.collection(n).onSnapshot(s=>{
+store[n]=s.docs.map(d=>({id:d.id,col:n,x:norm(d.data())}));
+let all=[];names.forEach(k=>{all=all.concat(store[k]||[])});
+setter(all);render()},err=>console.log(n,err))})}
+function opts(id,items,ph,keep,addNew){let el=$(id);if(!el)return;let cur=keep?el.value:'';
+items=[...new Set(items.filter(Boolean))];
+el.innerHTML=`<option value="">${ph}</option>`+items.map(i=>`<option>${i}</option>`).join('')
++(addNew===false?'':`<option value="__new">+ নতুন যোগ করুন</option>`);
+if(cur&&[...el.options].some(o=>o.value==cur))el.value=cur}
+async function partyPicked(){let v=$('bParty').value;
+if(v=='__new'){let n=prompt('নতুন পার্টির নাম');if(!n){$('bParty').value='';return}
+let ph=prompt('ফোন নম্বর',''),vil=prompt('গ্রাম','');
+await db.collection('parties').add({name:n,mobile:ph,village:vil,address:'',district:'',state:'West Bengal'});
+setTimeout(()=>{$('bParty').value=n;$('bPhone').value=ph},600);return}
+let p=PARTY.find(x=>x.x.name==v);$('bPhone').value=p?(p.x.mobile||p.x.phone||''):''}
+function paddyPicked(){if($('bPaddy').value!='__new')return;
+let n=prompt('নতুন ধানের নাম');if(!n){$('bPaddy').value='';return}
+PADDY.push(n);opts('bPaddy',PADDY,'ধান বাছুন');$('bPaddy').value=n}
+async function vehiclePicked(){if($('tgVehicle').value!='__new')return;
+let n=prompt('গাড়ির নম্বর');if(!n){$('tgVehicle').value='';return}
+await db.collection('vehicles').add({no:n,type:prompt('নিজের না ভাড়া গাড়ি?','ভাড়া গাড়ি'),
+driver:prompt('ড্রাইভারের নাম',''),mobile:'',dest:'',advance:0});
+setTimeout(()=>$('tgVehicle').value=n,600)}
+async function millPicked(id){if($(id).value!='__new')return;
+let n=prompt('নতুন মিলের নাম');if(!n){$(id).value='';return}
+await db.collection('mills').add({name:n,mobile:prompt('মিলের ফোন',''),address:'',remarks:'',status:'Active'});
+setTimeout(()=>$(id).value=n,600)}
+async function newLabour(){let n=prompt('নতুন লেবারের নাম');if(n)
+await db.collection('labours').add({name:n,village:'',mobile:'',work:'Loading',advance:0})}
+async function newDriver(){let n=prompt('নতুন ড্রাইভারের নাম');if(n)
+await db.collection('drivers').add({name:n})}
+async function fuelPicked(){if($('fVehicle').value!='__new')return;
+let n=prompt('গাড়ির নম্বর');if(!n){$('fVehicle').value='';return}
+await db.collection('vehicles').add({no:n,type:'নিজের গাড়ি',driver:'',mobile:'',dest:'',advance:0});
+setTimeout(()=>$('fVehicle').value=n,600)}
+async function attPicked(){if($('aName').value!='__new')return;
+let n=prompt('নতুন নাম');if(!n){$('aName').value='';return}
+if($('aType').value=='ড্রাইভার')await db.collection('drivers').add({name:n});
+else await db.collection('labours').add({name:n,village:'',mobile:'',work:'Loading',advance:0});
+setTimeout(()=>$('aName').value=n,600)}
+function payPartyPicked(){let p=$('payParty').value;
+if(p=='__new'){$('payParty').value='';ret
