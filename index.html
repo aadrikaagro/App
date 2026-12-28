@@ -2,7 +2,6 @@
 <html lang="bn"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aadrika Agro Trading</title>
-<link rel="manifest" href='data:application/manifest+json,{"name":"Aadrika Agro Trading","short_name":"Aadrika Agro","start_url":".","display":"standalone","background_color":"#f0f7f0","theme_color":"#1b7a43","icons":[{"src":"data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%231b7a43%22/><text x=%2250%22 y=%2268%22 font-size=%2255%22 text-anchor=%22middle%22>🌿</text></svg>","sizes":"512x512","type":"image/svg+xml"}]}'>
 <style>
 *{box-sizing:border-box;font-family:sans-serif}body{margin:0;background:#eef6ee;padding-bottom:85px}
 header{background:linear-gradient(135deg,#145c32,#27ae60);color:#fff;padding:22px 16px;border-radius:0 0 24px 24px}
@@ -12,21 +11,28 @@ main{padding:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .card b{font-size:22px;color:#145c32}.card span{display:block;color:#666;margin-bottom:6px}
 h2{color:#145c32;margin:8px 0 12px}input,select{width:100%;padding:13px;margin:6px 0;border:1px solid #ccc;border-radius:12px;font-size:16px}
 button{width:100%;padding:14px;border:0;border-radius:12px;background:#1b7a43;color:#fff;font-size:17px;font-weight:bold;margin-top:8px}
-.item{background:#fff;border-radius:14px;padding:13px;margin:9px 0;box-shadow:0 1px 5px #0001;display:flex;justify-content:space-between;align-items:center}
+.item{background:#fff;border-radius:14px;padding:13px;margin:9px 0;box-shadow:0 1px 5px #0001;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .del{width:auto;background:#e74c3c;padding:7px 11px;font-size:14px;margin:0}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;box-shadow:0 -2px 10px #0002}
-nav button{background:none;color:#555;border-radius:0;font-size:13px;padding:10px 2px;margin:0}
+nav button{background:none;color:#555;border-radius:0;font-size:12px;padding:10px 1px;margin:0;flex:1}
 nav button.on{color:#1b7a43;border-top:3px solid #1b7a43}
 .sec{display:none}.sec.on{display:block}.due{color:#c0392b;font-weight:bold}
+#login{position:fixed;inset:0;background:linear-gradient(135deg,#145c32,#27ae60);z-index:9;display:flex;align-items:center;justify-content:center;padding:20px}
+#login .card{width:100%;max-width:360px;text-align:center}
 </style></head><body>
-<header><h1>🌿 Aadrika Agro Trading</h1><p>স্টক · বিক্রি · বাকি · খরচ · হাজিরা</p></header>
+<div id="login"><div class="card"><h2>🌿 Aadrika Agro</h2>
+<select id="role"><option value="owner">মালিক</option><option value="manager">লেবার ম্যানেজার</option></select>
+<input id="pin" type="password" inputmode="numeric" placeholder="পিন নম্বর">
+<button onclick="doLogin()">ঢুকুন</button></div></div>
+<header><h1>🌿 Aadrika Agro Trading</h1><p id="who">স্টক · বিক্রি · বুকিং · বাকি · খরচ · হাজিরা</p></header>
 <main>
 <section id="home" class="sec on"><h2>আজকের হিসাব</h2><div class="grid">
 <div class="card"><span>মোট স্টক আইটেম</span><b id="tStock">0</b></div>
 <div class="card"><span>মোট বাকি</span><b id="tDue">₹0</b></div>
 <div class="card"><span>মোট বিক্রি</span><b id="tSale">₹0</b></div>
-<div class="card"><span>মোট খরচ</span><b id="tExp">₹0</b></div></div>
-<div class="card"><span>স্বাগতম</span><b style="font-size:17px">নিচের বোতামে চাপ দিয়ে কাজ শুরু করুন</b></div></section>
+<div class="card"><span>মোট খরচ</span><b id="tExp">₹0</b></div>
+<div class="card"><span>বাকি বুকিং</span><b id="tBook">0</b></div>
+<div class="card"><span>বুকিং অগ্রিম</span><b id="tAdv">₹0</b></div></div></section>
 
 <section id="stock" class="sec"><h2>📦 স্টক</h2><div class="card">
 <input id="sName" placeholder="পণ্যের নাম"><input id="sQty" type="number" placeholder="পরিমাণ">
@@ -37,6 +43,13 @@ nav button.on{color:#1b7a43;border-top:3px solid #1b7a43}
 <input id="pQty" type="number" placeholder="পরিমাণ"><input id="total" type="number" placeholder="মোট টাকা">
 <input id="cash" type="number" placeholder="নগদ পেয়েছেন">
 <button onclick="addSale()">বিক্রি যোগ করুন</button></div><div id="saleList"></div></section>
+
+<section id="booking" class="sec"><h2>📅 বুকিং</h2><div class="card">
+<input id="bName" placeholder="কাস্টমারের নাম"><input id="bPhone" type="tel" placeholder="ফোন নম্বর">
+<input id="bProduct" placeholder="পণ্যের নাম"><input id="bQty" type="number" placeholder="পরিমাণ">
+<input id="bTotal" type="number" placeholder="মোট টাকা"><input id="bAdvance" type="number" placeholder="অগ্রিম পেয়েছেন">
+<label>ডেলিভারির তারিখ</label><input id="bDate" type="date">
+<button onclick="addBooking()">বুকিং যোগ করুন</button></div><div id="bookingList"></div></section>
 
 <section id="baki" class="sec"><h2>📒 বাকি</h2><div id="bakiList"></div></section>
 
@@ -49,30 +62,42 @@ nav button.on{color:#1b7a43;border-top:3px solid #1b7a43}
 <select id="wStatus"><option>উপস্থিত</option><option>অনুপস্থিত</option></select>
 <button onclick="addAtt()">হাজিরা যোগ করুন</button></div><div id="attList"></div></section>
 </main>
-<nav>
-<button class="on" onclick="show('home',this)">🏠<br>হোম</button>
-<button onclick="show('stock',this)">📦<br>স্টক</button>
-<button onclick="show('sale',this)">🧾<br>বিক্রি</button>
-<button onclick="show('baki',this)">📒<br>বাকি</button>
-<button onclick="show('khoroch',this)">💸<br>খরচ</button>
-<button onclick="show('hajira',this)">👷<br>হাজিরা</button>
+<nav id="nav">
+<button data-s="home" class="on" onclick="show('home',this)">🏠<br>হোম</button>
+<button data-s="stock" onclick="show('stock',this)">📦<br>স্টক</button>
+<button data-s="sale" onclick="show('sale',this)">🧾<br>বিক্রি</button>
+<button data-s="booking" onclick="show('booking',this)">📅<br>বুকিং</button>
+<button data-s="baki" onclick="show('baki',this)">📒<br>বাকি</button>
+<button data-s="khoroch" onclick="show('khoroch',this)">💸<br>খরচ</button>
+<button data-s="hajira" onclick="show('hajira',this)">👷<br>হাজিরা</button>
 </nav>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyA_nB02bCGJaXYBkQ8KWB1DrkL7WsYQ8yA",authDomain:"aadrika-agro-trading-72ef5.firebaseapp.com",projectId:"aadrika-agro-trading-72ef5",storageBucket:"aadrika-agro-trading-72ef5.firebasestorage.app",messagingSenderId:"367806412040",appId:"1:367806412040:web:b3879d6e2b6be4138fe8bd"};
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore();
-const $=id=>document.getElementById(id), now=()=>new Date().toISOString();
+const $=id=>document.getElementById(id),now=()=>new Date().toISOString();
+function doLogin(){let r=$('role').value,p=$('pin').value;
+if(r=='owner'&&p!='1234')return alert('পিন ভুল');
+if(r=='manager'&&p!='5678')return alert('পিন ভুল');
+$('login').style.display='none';
+if(r=='manager'){$('who').textContent='লেবার ম্যানেজার';
+document.querySelectorAll('#nav button').forEach(b=>{if(!['stock','hajira'].includes(b.dataset.s))b.style.display='none'});
+show('hajira',document.querySelector('[data-s=hajira]'))}}
 function show(id,btn){document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');
-document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');window.scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));if(btn)btn.classList.add('on');window.scrollTo(0,0)}
 async function addStock(){if(!$('sName').value)return alert('পণ্যের নাম লিখুন');
 await db.collection('stock').add({name:$('sName').value,qty:+$('sQty').value||0,date:now()});$('sName').value=$('sQty').value=''}
 async function addSale(){let t=+$('total').value||0,c=+$('cash').value||0;
 await db.collection('sales').add({customer:$('cName').value,product:$('pName').value,qty:+$('pQty').value||0,total:t,cash:c,due:t-c,date:now()});
 ['cName','pName','pQty','total','cash'].forEach(i=>$(i).value='')}
+async function addBooking(){let t=+$('bTotal').value||0,a=+$('bAdvance').value||0;
+await db.collection('bookings').add({customer:$('bName').value,phone:$('bPhone').value,product:$('bProduct').value,qty:+$('bQty').value||0,total:t,advance:a,due:t-a,deliveryDate:$('bDate').value,done:false,date:now()});
+['bName','bPhone','bProduct','bQty','bTotal','bAdvance','bDate'].forEach(i=>$(i).value='');alert('বুকিং হয়ে গেছে ✅')}
 async function addExp(){await db.collection('expenses').add({desc:$('eDesc').value,amount:+$('eAmt').value||0,date:now()});$('eDesc').value=$('eAmt').value=''}
 async function addAtt(){await db.collection('attendance').add({name:$('wName').value,wage:+$('wWage').value||0,status:$('wStatus').value,date:now()});$('wName').value=$('wWage').value=''}
 function del(col,id){if(confirm('মুছে ফেলবেন?'))db.collection(col).doc(id).delete()}
+function doneBook(id){db.collection('bookings').doc(id).update({done:true})}
 async function pay(id,due){let a=prompt('কত টাকা পেলেন?');if(!a)return;
 let s=await db.collection('sales').doc(id).get(),d=s.data();
 db.collection('sales').doc(id).update({cash:(d.cash||0)+ +a,due:Math.max(0,due-a)})}
@@ -84,6 +109,10 @@ return `<div class="item"><div><b>${x.customer}</b><br>${x.product} · মোট
 $('bakiList').innerHTML=s.docs.filter(d=>d.data().due>0).map(d=>{let x=d.data();
 return `<div class="item"><div><b>${x.customer}</b><br><span class="due">বাকি ₹${x.due}</span></div><button class="del" style="background:#1b7a43" onclick="pay('${d.id}',${x.due})">টাকা পেলাম</button></div>`}).join('')||'কারো বাকি নেই 🎉';
 $('tSale').textContent='₹'+sale;$('tDue').textContent='₹'+due});
+db.collection('bookings').onSnapshot(s=>{let pending=0,adv=0;
+$('bookingList').innerHTML=s.docs.map(d=>{let x=d.data();if(!x.done)pending++;adv+=x.advance||0;
+return `<div class="item"><div><b>${x.customer}</b> ${x.done?'✅ ডেলিভারি হয়েছে':'⏳ বাকি'}<br>${x.phone||''}<br>${x.product} · পরিমাণ ${x.qty}<br>মোট ₹${x.total} · অগ্রিম ₹${x.advance}<br><span class="due">বাকি ₹${x.due}</span><br>ডেলিভারি: ${x.deliveryDate||'-'}</div><div>${x.done?'':`<button class="del" style="background:#1b7a43" onclick="doneBook('${d.id}')">হয়ে গেছে</button><br><br>`}<button class="del" onclick="del('bookings','${d.id}')">মুছুন</button></div></div>`}).join('')||'কোনো বুকিং নেই';
+$('tBook').textContent=pending;$('tAdv').textContent='₹'+adv});
 db.collection('expenses').onSnapshot(s=>{let t=0;
 $('expList').innerHTML=s.docs.map(d=>{let x=d.data();t+=x.amount||0;
 return `<div class="item"><div><b>${x.desc}</b><br>₹${x.amount}</div><button class="del" onclick="del('expenses','${d.id}')">মুছুন</button></div>`}).join('')||'কিছু নেই';
