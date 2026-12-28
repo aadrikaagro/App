@@ -3,13 +3,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aadrika Agro Trading</title>
 <style>
-*{box-sizing:border-box;font-family:Georgia,serif}body{margin:0;background:#fff8ee;padding-bottom:190px;color:#5b2c0d}
-header{background:linear-gradient(180deg,#fff,#fff1dc);text-align:center;padding:15px 12px 9px;border-bottom:3px solid #f39c12;position:relative}
+*{box-sizing:border-box;font-family:Georgia,serif}body{margin:0;background:#fff8ee;padding-bottom:20px;color:#5b2c0d;display:flex;flex-direction:column}
+header{order:1;background:linear-gradient(180deg,#fff,#fff1dc);text-align:center;padding:15px 12px 9px;border-bottom:3px solid #f39c12;position:relative}
 .logo{font-size:31px;letter-spacing:3px;color:#d35400;font-weight:bold}.logo small{display:block;font-size:10px;letter-spacing:4px;color:#b9770e}
 #logout{position:absolute;right:10px;top:12px;width:auto;padding:7px 13px;font-size:13px;background:#fff;color:#c0392b;border:1.5px solid #e74c3c}
-.banner{margin:13px;background:linear-gradient(135deg,#e67e22,#f39c12);color:#fff;text-align:center;padding:15px 10px;border-radius:40px}
+.banner{order:2;margin:13px;background:linear-gradient(135deg,#e67e22,#f39c12);color:#fff;text-align:center;padding:15px 10px;border-radius:40px}
 .banner h1{margin:0;font-size:24px;letter-spacing:2px}.banner p{margin:3px 0 0;letter-spacing:5px;font-size:12px}
-main{padding:0 14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+main{order:4;padding:0 14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
 .card{background:#fff;border:1px solid #f5cba7;border-radius:18px;padding:14px;margin-bottom:11px}
 .card b{font-size:19px;color:#d35400}.card span{display:block;color:#935116;font-size:13px}
 .card.hot{background:linear-gradient(135deg,#e67e22,#f39c12);color:#fff}
@@ -22,13 +22,13 @@ button{width:100%;padding:12px;border:0;border-radius:24px;background:linear-gra
 .badge{background:#fdebd0;color:#b9770e;padding:4px 10px;border-radius:14px;font-size:12px;font-weight:bold}
 .ok{background:#d5f5e3;color:#1e8449}.no{background:#fadbd8;color:#c0392b}
 .small{width:auto;padding:8px 12px;font-size:14px}.green{background:#27ae60}.red{background:#fff;color:#c0392b;border:1.5px solid #e74c3c}.del{background:#e74c3c}.grey{background:#7f8c8d}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid #f39c12;z-index:5}
-nav button{background:none;color:#935116;border-radius:0;font-size:12px;padding:9px 1px;margin:0}
-nav button.on{color:#d35400;background:#fff3e0}
+nav{order:3;background:#fff;display:grid;grid-template-columns:repeat(4,1fr);border:2px solid #f39c12;border-radius:16px;margin:0 13px 13px;overflow:hidden}
+nav button{background:none;color:#935116;border-radius:0;font-size:12px;padding:11px 1px;margin:0}
+nav button.on{color:#fff;background:#e67e22}
 .sec{display:none}.sec.on{display:block}.due{color:#c0392b;font-weight:bold}.profit{color:#1e8449;font-weight:bold}.loss{color:#c0392b;font-weight:bold}
 #login{position:fixed;inset:0;background:linear-gradient(180deg,#fff8ee,#fdebd0);z-index:9;display:flex;align-items:center;justify-content:center;padding:20px}
 #login .card{width:100%;max-width:360px;text-align:center}
-footer{background:linear-gradient(135deg,#d35400,#e67e22);color:#fff;text-align:center;padding:14px;letter-spacing:2px;margin-top:15px}
+footer{order:5;background:linear-gradient(135deg,#d35400,#e67e22);color:#fff;text-align:center;padding:14px;letter-spacing:2px;margin-top:15px}
 label.chk{display:inline-block;background:#fff3e0;border:1px solid #f5cba7;border-radius:16px;padding:7px 11px;margin:3px;font-size:15px}
 .tblwrap{overflow-x:auto;background:#fff;border:1px solid #f5cba7;border-radius:14px}
 table{border-collapse:collapse;min-width:900px;width:100%;font-size:13px}
@@ -275,4 +275,157 @@ if($('aType').value=='ড্রাইভার')await db.collection('drivers').a
 else await db.collection('labours').add({name:n,village:'',mobile:'',work:'Loading',advance:0});
 setTimeout(()=>$('aName').value=n,600)}
 function payPartyPicked(){let p=$('payParty').value;
-if(p=='__new'){$('payParty').value='';ret
+if(p=='__new'){$('payParty').value='';return}
+$('payBk').innerHTML='<option value="">Booking বাছুন</option>'+
+BOOK.filter(b=>!p||b.x.party==p).map(b=>`<option>${b.x.bookingNo}</option>`).join('')}
+async function addBooking(){if(!$('bParty').value||$('bParty').value=='__new')return alert('পার্টি বাছুন');
+if(!$('bPaddy').value||$('bPaddy').value=='__new')return alert('ধান বাছুন');
+let no='BK-'+(1001+BOOK.length);
+await db.collection('bookings2').add({bookingNo:no,purchaseNo:'',party:$('bParty').value,phone:$('bPhone').value,
+paddy:$('bPaddy').value,estQ:+$('bQty').value||0,rate:+$('bRate').value||0,advance:+$('bAdvance').value||0,
+date:$('bDate').value||today(),status:'Booked',vehicle:'',vehicleType:'',vehicleRate:0,labours:'',labourRate:0,
+drivers:'',mill:'',destination:'',loadQ:0,millQ:0,saleRate:0,unloading:0,by:myName});
+['bQty','bRate','bAdvance'].forEach(i=>$(i).value='');
+alert('Booking হয়ে গেছে ✅\nBooking No: '+no)}
+function calc(x){let q=x.loadQ||0,mq=x.millQ||0;
+let purchase=q*(x.rate||0),labour=q*(x.labourRate||0),vehicle=q*(x.vehicleRate||0),unload=x.unloading||0;
+let cost=purchase+labour+vehicle+unload,sold=!!x.saleRate,sale=sold?mq*x.saleRate:0;
+return{q,mq,purchase,labour,vehicle,unload,cost,sale,sold,profit:sold?sale-cost:0}}
+function paidFor(bk){return PAY.filter(p=>p.bookingNo==bk).reduce((a,p)=>a+(p.amount||0),0)}
+function updBook(id,data){let b=BOOK.find(x=>x.id==id);
+db.collection(b?b.col:'bookings2').doc(id).update(data)}
+function tag(id){tagId=id;let x=BOOK.find(b=>b.id==id).x;
+$('tagTitle').textContent='🏷️ ট্যাগ: '+x.party+' ('+x.bookingNo+')';
+$('tagBox').style.display='block';render();
+$('tgVehicle').value=x.vehicle||'';$('tgVehicleRate').value=x.vehicleRate||'';
+$('tgLabourRate').value=x.labourRate||28;$('tgDest').value=x.destination||'Mill';$('tgMill').value=x.mill||'';
+document.querySelectorAll('.tgLab').forEach(c=>c.checked=(x.labours||'').split(',').map(s=>s.trim()).includes(c.value));
+document.querySelectorAll('.tgDrv').forEach(c=>c.checked=(x.drivers||'').split(',').map(s=>s.trim()).includes(c.value));
+$('tagBox').scrollIntoView()}
+function saveTag(){let v=$('tgVehicle').value;
+if(!v||v=='__new')return alert('গাড়ি বাছুন');
+let veh=VEH.find(x=>x.x.no==v),x=BOOK.find(b=>b.id==tagId).x;
+updBook(tagId,{vehicle:v,vehicleType:veh?veh.x.type:'',
+vehicleRate:+$('tgVehicleRate').value||0,
+labours:[...document.querySelectorAll('.tgLab:checked')].map(c=>c.value).join(', '),
+labourRate:+$('tgLabourRate').value||0,
+drivers:[...document.querySelectorAll('.tgDrv:checked')].map(c=>c.value).join(', '),
+destination:$('tgDest').value,mill:$('tgDest').value=='Mill'?$('tgMill').value:'',
+status:x.status=='Booked'?'Tagged':x.status});
+$('tagBox').style.display='none';alert('ট্যাগ হয়ে গেছে ✅')}
+function loadReport(id){let lq=prompt('আসল ওজন কত Quintal?');if(!lq)return;
+updBook(id,{loadQ:+lq||0,millQ:+prompt('মিলে ওজন কত Quintal?','0')||0,
+unloading:+prompt('Unloading খরচ ₹','0')||0,status:'Pending Approval',loadBy:myName})}
+function setSale(id){let x=BOOK.find(b=>b.id==id).x;
+let mill=prompt('কোন মিলে বিক্রি হলো?',x.mill||'');if(mill===null)return;
+let mq=prompt('বিক্রির ওজন Quintal?',x.millQ||x.loadQ||0);if(mq===null)return;
+let sr=prompt('বিক্রির দাম / Quintal ₹',x.saleRate||'');if(!sr)return;
+updBook(id,{mill:mill,millQ:+mq||0,saleRate:+sr||0,saleDate:today()})}
+function editAll(id){let x=BOOK.find(b=>b.id==id).x;
+let ask=(l,v)=>{let r=prompt(l,v==null?'':v);return r===null?v:r};
+updBook(id,{party:ask('পার্টি',x.party),paddy:ask('ধান',x.paddy),date:ask('তারিখ',x.date),
+estQ:+ask('আনুমানিক Quintal',x.estQ)||0,rate:+ask('কেনার দাম/Q',x.rate)||0,
+advance:+ask('অগ্রিম',x.advance)||0,loadQ:+ask('লোড ওজন Q',x.loadQ)||0,
+millQ:+ask('মিলের ওজন Q',x.millQ)||0,vehicleRate:+ask('গাড়ি ভাড়া/Q',x.vehicleRate)||0,
+labourRate:+ask('লেবার মজুরি/Q',x.labourRate)||0,unloading:+ask('Unloading',x.unloading)||0,
+mill:ask('মিল',x.mill),saleRate:+ask('বিক্রির দাম/Q (না হলে 0)',x.saleRate)||0});
+alert('Edit সেভ হয়েছে ✅')}
+function bill(id){let x=BOOK.find(b=>b.id==id).x,c=calc(x),paid=paidFor(x.bookingNo);
+let w=window.open('','_blank');
+w.document.write(`<html><head><title>Bill</title><style>body{font-family:Georgia,serif;padding:24px;max-width:520px;margin:auto}
+h1{color:#d35400;letter-spacing:3px;text-align:center;margin:0}h3{text-align:center;color:#b9770e;letter-spacing:4px}
+table{width:100%;border-collapse:collapse}td{padding:9px;border-bottom:1px solid #eee}.r{text-align:right}
+.tot{font-weight:bold;font-size:18px}</style></head><body>
+<h1>🌾 AADRIKA</h1><h3>AGRO TRADING</h3><p style="text-align:center">Paddy Purchase Bill</p><table>
+<tr><td>Purchase No</td><td class="r"><b>${x.purchaseNo||x.bookingNo}</b></td></tr>
+<tr><td>Booking No</td><td class="r">${x.bookingNo}</td></tr>
+<tr><td>তারিখ</td><td class="r">${x.date}</td></tr>
+<tr><td>পার্টি</td><td class="r"><b>${x.party}</b></td></tr>
+<tr><td>ধান</td><td class="r">${x.paddy}</td></tr>
+<tr><td>ওজন</td><td class="r">${x.loadQ||x.estQ} Quintal</td></tr>
+<tr><td>দর</td><td class="r">${R(x.rate)}/Quintal</td></tr>
+<tr class="tot"><td>মোট</td><td class="r">${R(c.purchase)}</td></tr>
+<tr><td>অগ্রিম</td><td class="r">${R(x.advance)}</td></tr>
+<tr><td>Payment</td><td class="r">${R(paid)}</td></tr>
+<tr class="tot"><td>বাকি</td><td class="r">${R(c.purchase-(x.advance||0)-paid)}</td></tr></table>
+<p style="margin-top:36px">সই: __________________</p>
+<script>window.onload=function(){window.print()}<\/script></body></html>`);w.document.close()}
+function approve(id){let x=BOOK.find(b=>b.id==id).x,u={status:'Approved'};
+if(!x.purchaseNo)u.purchaseNo='PPB-'+(1001+BOOK.filter(b=>b.x.purchaseNo).length);
+updBook(id,u)}
+function setSt(id,st){updBook(id,{status:st})}
+function del(col,id){if(confirm('মুছে ফেলবেন?'))db.collection(col).doc(id).delete()}
+async function addPayment(){if(!$('payAmt').value)return alert('টাকা লিখুন');
+await db.collection('payments').add({party:$('payParty').value,bookingNo:$('payBk').value,
+date:$('payDate').value||today(),mode:$('payMode').value,amount:+$('payAmt').value||0,
+ref:$('payRef').value,remarks:$('payRem').value});
+$('payAmt').value=$('payRef').value=$('payRem').value='';alert('Payment সেভ ✅')}
+async function addParty(){if(!$('ptName').value)return alert('নাম লিখুন');
+await db.collection('parties').add({name:$('ptName').value,village:$('ptVillage').value,mobile:$('ptMobile').value,
+address:$('ptAddress').value,district:$('ptDistrict').value,state:$('ptState').value});
+['ptName','ptVillage','ptMobile','ptAddress','ptDistrict'].forEach(i=>$(i).value='')}
+async function addLabour(){if(!$('lbName').value)return alert('নাম লিখুন');
+await db.collection('labours').add({name:$('lbName').value,village:$('lbVillage').value,mobile:$('lbMobile').value,
+work:$('lbWork').value,advance:+$('lbAdvance').value||0});
+['lbName','lbVillage','lbMobile','lbAdvance'].forEach(i=>$(i).value='')}
+async function addVehicle(){if(!$('vNo').value)return alert('গাড়ির নম্বর লিখুন');
+await db.collection('vehicles').add({no:$('vNo').value,type:$('vType').value,driver:$('vDriver').value,
+mobile:$('vMobile').value,dest:$('vDest').value,advance:+$('vAdvance').value||0});
+['vNo','vDriver','vMobile','vDest','vAdvance'].forEach(i=>$(i).value='')}
+async function addMill(){if(!$('mlName').value)return alert('মিলের নাম লিখুন');
+await db.collection('mills').add({name:$('mlName').value,mobile:$('mlMobile').value,
+address:$('mlAddress').value,remarks:$('mlRemarks').value,status:'Active'});
+['mlName','mlMobile','mlAddress','mlRemarks'].forEach(i=>$(i).value='')}
+async function addAtt(){if(!$('aName').value||$('aName').value=='__new')return alert('নাম বাছুন');
+await db.collection('attendance2').add({name:$('aName').value,type:$('aType').value,date:$('aDate').value||today()})}
+async function addFuel(){if(!$('fVehicle').value||$('fVehicle').value=='__new')return alert('গাড়ি বাছুন');
+await db.collection('fuel').add({vehicle:$('fVehicle').value,amount:+$('fAmt').value||0,date:today()});$('fAmt').value=''}
+async function addMillPay(){if(!$('mName').value||$('mName').value=='__new')return alert('মিল বাছুন');
+await db.collection('millPayments').add({mill:$('mName').value,amount:+$('mAmt').value||0,mode:$('mMode').value,date:today()});$('mAmt').value=''}
+function prNav(n){let d=$('prDate').value?new Date($('prDate').value):new Date();
+d.setDate(d.getDate()+n);$('prDate').value=d.toISOString().slice(0,10);render()}
+function prToday(){$('prDate').value=today();render()}
+function prReset(){$('prDate').value='';render()}
+function prView(d){$('prDate').value=d;render();window.scrollTo(0,0)}
+function card(b,buttons){let x=b.x,c=calc(x),paid=paidFor(x.bookingNo);
+let cls=x.status=='Approved'?'ok':x.status=='Rejected'?'no':'';
+let diff=(x.millQ||0)-(x.loadQ||0);
+return `<div class="item"><div class="row"><b style="color:#d35400">${x.party}</b><span class="badge ${cls}">● ${x.status}</span></div>
+🧾 <b>${x.bookingNo||'-'}</b>${x.purchaseNo?' · <b>'+x.purchaseNo+'</b>':''}<br>
+🌾 <b>${x.paddy}</b> · ${x.date} · ${x.phone||''}${x.by?' · বুকিং: '+x.by:''}<br>
+আনুমানিক ${x.estQ} Q · দর ${R(x.rate)}/Q<br>
+${x.vehicle?`🚚 ${x.vehicle} (${x.vehicleType||''}) ভাড়া ${R(x.vehicleRate)}/Q<br>👷 ${x.labours} · ${R(x.labourRate)}/Q<br>🧑‍✈️ ${x.drivers||'-'} · ${x.destination||''} ${x.mill?'· 🏭 '+x.mill:''}<br>`:''}
+${x.loadQ?`লোড ${x.loadQ} Q · মিলে ${x.millQ} Q · <span class="${diff<0?'loss':'profit'}">${diff<0?'কম':'বেশি'} ${Math.abs(diff).toFixed(2)} Q</span><br>
+কেনা ${R(c.purchase)} · লেবার ${R(c.labour)} · গাড়ি ${R(c.vehicle)} · Unloading ${R(c.unload)}<br>
+<b>Total Cost ${R(c.cost)}</b><br>
+${c.sold?`বিক্রি ${R(c.sale)} · <span class="${c.profit>=0?'profit':'loss'}">${c.profit>=0?'Profit':'Loss'} ${R(Math.abs(c.profit))}</span><br>`
+:'<span class="badge">বিক্রি বাকি</span><br>'}`:''}
+অগ্রিম ${R(x.advance)} · Payment ${R(paid)} ${c.purchase?`· <span class="due">বাকি ${R(c.purchase-(x.advance||0)-paid)}</span>`:''}
+${buttons?`<div class="row" style="margin-top:8px">
+${myRole=='owner'?`<button class="small" onclick="tag('${b.id}')">🏷️ ট্যাগ</button>`:''}
+<button class="small" onclick="loadReport('${b.id}')">🚚 লোড রিপোর্ট</button>
+${myRole=='owner'?`<button class="small" onclick="editAll('${b.id}')">✏️ Edit</button>
+<button class="small green" onclick="setSale('${b.id}')">💵 বিক্রির দাম</button>
+<button class="small grey" onclick="bill('${b.id}')">🧾 Bill</button>
+<button class="small green" onclick="approve('${b.id}')">✓ Approve</button>
+<button class="small red" onclick="setSt('${b.id}','Rejected')">✕ Reject</button>
+<button class="small del" onclick="del('${b.col}','${b.id}')">মুছুন</button>`:''}</div>`:''}</div>`}
+function loadFiltered(){let d=$('fDate').value,bk=($('fBooking').value||'').toLowerCase(),
+p=$('fParty').value,m=$('fMill').value,st=$('fStatus').value;
+return BOOK.filter(b=>b.x.loadQ).filter(b=>(!d||b.x.date==d)
+&&(!bk||(b.x.bookingNo+' '+(b.x.purchaseNo||'')).toLowerCase().includes(bk))
+&&(!p||b.x.party==p)&&(!m||b.x.mill==m)&&(!st||b.x.status==st))}
+function resetLoad(){['fDate','fBooking','fParty','fMill','fStatus'].forEach(i=>$(i).value='');render()}
+function render(){let appr=BOOK.filter(b=>b.x.status=='Approved');
+let pend=BOOK.filter(b=>b.x.status=='Pending Approval');
+let fresh=BOOK.filter(b=>b.x.status=='Booked');
+opts('bParty',PARTY.map(p=>p.x.name),'পার্টি বাছুন',1);
+opts('payParty',PARTY.map(p=>p.x.name),'পার্টি বাছুন',1);
+opts('fParty',PARTY.map(p=>p.x.name),'সব পার্টি',1,false);
+opts('bPaddy',PADDY,'ধান বাছুন',1);
+opts('tgVehicle',VEH.map(v=>v.x.no),'গাড়ি বাছুন',1);
+opts('fVehicle',VEH.map(v=>v.x.no),'গাড়ি বাছুন',1);
+opts('tgMill',MILL.map(m=>m.x.name),'মিল বাছুন',1);
+opts('mName',MILL.map(m=>m.x.name),'মিল বাছুন',1);
+opts('fMill',MILL.map(m=>m.x.name),'সব মিল',1,false);
+opts('aName',$('aType').value=='ড্রাইভার'?DRIVERS
