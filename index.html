@@ -428,4 +428,155 @@ opts('fVehicle',VEH.map(v=>v.x.no),'গাড়ি বাছুন',1);
 opts('tgMill',MILL.map(m=>m.x.name),'মিল বাছুন',1);
 opts('mName',MILL.map(m=>m.x.name),'মিল বাছুন',1);
 opts('fMill',MILL.map(m=>m.x.name),'সব মিল',1,false);
-opts('aName',$('aType').value=='ড্রাইভার'?DRIVERS
+opts('aName',$('aType').value=='ড্রাইভার'?DRIVERS:LAB.map(l=>l.x.name),'নাম বাছুন',1);
+let lc=[...document.querySelectorAll('.tgLab:checked')].map(c=>c.value);
+$('tgLabours').innerHTML=LAB.map(l=>`<label class="chk"><input type="checkbox" class="tgLab" value="${l.x.name}" ${lc.includes(l.x.name)?'checked':''}> ${l.x.name}</label>`).join('')||'লেবার নেই';
+let dc=[...document.querySelectorAll('.tgDrv:checked')].map(c=>c.value);
+$('tgDrivers').innerHTML=DRIVERS.map(n=>`<label class="chk"><input type="checkbox" class="tgDrv" value="${n}" ${dc.includes(n)?'checked':''}> ${n}</label>`).join('')||'ড্রাইভার নেই';
+$('notify').innerHTML=(fresh.length||pend.length)
+?`<div class="alert">🔔 ${fresh.length?fresh.length+'টা নতুন বুকিং ট্যাগ বাকি। ':''}${pend.length?pend.length+'টা Approval বাকি।':''}</div>`:'';
+document.querySelector('[data-s=booking]').textContent='📅 Bookings'+(fresh.length?' ('+fresh.length+')':'');
+document.querySelector('[data-s=approval]').textContent='✅ Approval'+(pend.length?' ('+pend.length+')':'');
+let q=($('searchBk').value||'').toLowerCase();
+$('bookingList').innerHTML=BOOK.filter(b=>!q||JSON.stringify(b.x).toLowerCase().includes(q))
+.map(b=>card(b,true)).join('')||'কোনো বুকিং নেই';
+let ad=$('apDate').value;
+$('approvalList').innerHTML=pend.filter(b=>!ad||b.x.date==ad).map(b=>card(b,true)).join('')||'Pending নেই 🎉';
+let pq2=($('searchPur').value||'').toLowerCase();
+$('purchaseSummary').innerHTML=`<div class="grid">
+<div class="card"><span>মোট Purchase</span><b>${appr.length}টি</b></div>
+<div class="card"><span>মোট পরিমাণ</span><b>${appr.reduce((a,b)=>a+(b.x.loadQ||0),0).toFixed(2)} Q</b></div>
+<div class="card"><span>মোট কেনা</span><b>${R(appr.reduce((a,b)=>a+calc(b.x).purchase,0))}</b></div>
+<div class="card"><span>বাকি</span><b>${R(appr.reduce((a,b)=>a+calc(b.x).purchase-(b.x.advance||0)-paidFor(b.x.bookingNo),0))}</b></div></div>`;
+$('purchaseList').innerHTML=appr.filter(b=>!pq2||JSON.stringify(b.x).toLowerCase().includes(pq2))
+.map(b=>card(b,true)).join('')||'Purchase Approve হয়নি';
+let P=0,S=0,PR=0,PD=0,LABT=0;
+appr.forEach(b=>{let c=calc(b.x);P+=c.purchase;S+=c.sale;PR+=c.profit;LABT+=c.labour;
+PD+=c.purchase-(b.x.advance||0)-paidFor(b.x.bookingNo)});
+$('tNew').textContent=fresh.length;
+$('tUnsold').textContent=appr.filter(b=>!b.x.saleRate).length;
+$('tPending').textContent=pend.length;$('tLoads').textContent=appr.length;
+$('tPurchase').textContent=R(P);$('tSale').textContent=R(S);$('tProfit').textContent=R(PR);
+$('tPartyDue').textContent=R(PD);$('tLabour').textContent=R(LABT);
+let lf=loadFiltered(),tq=0,tp=0,tl=0,tv=0,tu=0,tc=0,ts=0,tpr=0;
+lf.forEach(b=>{let c=calc(b.x);tq+=b.x.loadQ||0;tp+=c.purchase;tl+=c.labour;tv+=c.vehicle;
+tu+=c.unload;tc+=c.cost;ts+=c.sale;tpr+=c.profit});
+$('loadSummary').innerHTML=`<div class="grid">
+<div class="card"><span>Total Loads</span><b>${lf.length}</b></div>
+<div class="card"><span>Total Quantity</span><b>${tq.toFixed(2)} Q</b></div>
+<div class="card"><span>Total Purchase</span><b>${R(tp)}</b></div>
+<div class="card"><span>Total Cost</span><b>${R(tc)}</b></div>
+<div class="card"><span>Total Sale</span><b>${R(ts)}</b></div>
+<div class="card"><span>Net Profit</span><b>${R(tpr)}</b></div>
+<div class="card"><span>Pending Approval</span><b>${pend.length}</b></div>
+<div class="card"><span>বিক্রি বাকি</span><b>${lf.filter(b=>!b.x.saleRate).length}</b></div></div>`;
+$('loadTable').innerHTML=`<table style="min-width:1250px"><thead><tr><th>Date</th><th>Booking No</th><th>Party</th>
+<th>Quantity</th><th>Rate</th><th>Purchase</th><th>Labour</th><th>Vehicle</th><th>Unloading</th>
+<th>Total Cost</th><th>Mill</th><th>Sale Qty</th><th>Sale Rate</th><th>Sale Amount</th>
+<th>Profit/Loss</th><th>Status</th></tr></thead><tbody>`+
+lf.map(b=>{let x=b.x,c=calc(x);return `<tr><td>${x.date}</td><td>${x.bookingNo}</td><td>${x.party}</td>
+<td>${(x.loadQ||0).toFixed(2)}</td><td>${R(x.rate)}</td><td>${R(c.purchase)}</td><td>${R(c.labour)}</td>
+<td>${R(c.vehicle)}</td><td>${R(c.unload)}</td><td>${R(c.cost)}</td><td>${x.mill||'-'}</td>
+<td>${(x.millQ||0).toFixed(2)}</td><td>${c.sold?R(x.saleRate):'বিক্রি বাকি'}</td>
+<td>${c.sold?R(c.sale):'-'}</td><td>${c.sold?R(c.profit):'-'}</td><td>${x.status}</td></tr>`}).join('')+
+`</tbody><tfoot><tr><td colspan="3">Total</td><td>${tq.toFixed(2)}</td><td></td><td>${R(tp)}</td>
+<td>${R(tl)}</td><td>${R(tv)}</td><td>${R(tu)}</td><td>${R(tc)}</td><td colspan="3"></td>
+<td>${R(ts)}</td><td>${R(tpr)}</td><td></td></tr></tfoot></table>`;
+                  let byDate={};
+appr.filter(b=>b.x.saleRate).forEach(b=>{let c=calc(b.x);
+byDate[b.x.date]=byDate[b.x.date]||{p:0,s:0,l:0,v:0,u:0,pq:0,sq:0};
+let o=byDate[b.x.date];o.p+=c.purchase;o.s+=c.sale;o.l+=c.labour;o.v+=c.vehicle;o.u+=c.unload;
+o.pq+=b.x.loadQ||0;o.sq+=b.x.millQ||0});
+let pd=$('prDate').value;
+let sel=pd&&byDate[pd]?byDate[pd]:Object.values(byDate).reduce((a,o)=>
+({p:a.p+o.p,s:a.s+o.s,l:a.l+o.l,v:a.v+o.v,u:a.u+o.u,pq:a.pq+o.pq,sq:a.sq+o.sq}),
+{p:0,s:0,l:0,v:0,u:0,pq:0,sq:0});
+if(pd&&!byDate[pd])sel={p:0,s:0,l:0,v:0,u:0,pq:0,sq:0};
+let exp=sel.l+sel.v+sel.u,net=sel.s-sel.p-exp;
+$('prPurchase').textContent=R(sel.p);$('prPurchaseQ').textContent=sel.pq.toFixed(2)+' Quintal';
+$('prSale').textContent=R(sel.s);$('prSaleQ').textContent=sel.sq.toFixed(2)+' Quintal';
+$('prExpenses').textContent=R(exp);
+$('prNet').textContent=(net<0?'Loss ':'')+R(Math.abs(net));
+$('prMargin').textContent=sel.s?((net/sel.s*100).toFixed(1)+'% Margin'):'বিক্রি হয়নি';
+let dates=Object.keys(byDate).sort().reverse();
+$('prTable').innerHTML=`<table><thead><tr><th>📅 Date</th><th>Total Purchase (Rs)</th>
+<th>Total Sale (Rs)</th><th>Labour Cost</th><th>Vehicle Cost</th><th>Mill Cost</th>
+<th>Net Profit</th><th>Net Loss</th><th>Action</th></tr></thead><tbody>`+
+dates.map(d=>{let o=byDate[d],n=o.s-o.p-o.l-o.v-o.u;
+return `<tr class="${d==pd?'sel':''}"><td>${d==pd?'● ':''}${d}</td><td>${R(o.p)}</td><td>${R(o.s)}</td>
+<td>${R(o.l)}</td><td>${R(o.v)}</td><td>${R(o.u)}</td>
+<td class="profit">${n>=0?R(n)+' ↑':'—'}</td><td class="loss">${n<0?R(-n)+' ↓':'—'}</td>
+<td><button class="small" onclick="prView('${d}')">👁 View</button></td></tr>`}).join('')+
+`</tbody></table>`+(dates.length?'':'<div class="item">বিক্রি হলে এখানে হিসাব আসবে</div>');
+$('paymentList').innerHTML=PAY.map(p=>`<div class="item"><b>${p.party}</b> · ${p.bookingNo}<br>
+${p.date} · ${p.mode} · <b>${R(p.amount)}</b></div>`).join('')||'Payment নেই';
+let pq=($('searchParty').value||'').toLowerCase();
+$('partyList').innerHTML=PARTY.filter(p=>!pq||JSON.stringify(p.x).toLowerCase().includes(pq)).map(p=>{
+let mine=appr.filter(b=>b.x.party==p.x.name);
+let tot=mine.reduce((a,b)=>a+calc(b.x).purchase,0);
+let given=mine.reduce((a,b)=>a+(b.x.advance||0)+paidFor(b.x.bookingNo),0);
+return `<div class="item"><div class="row"><div><b>${p.x.name}</b><br>${p.x.village||''} · ${p.x.mobile||p.x.phone||''}<br>
+Quantity ${mine.reduce((a,b)=>a+(b.x.loadQ||0),0).toFixed(2)} Q · Total ${R(tot)}<br>
+<span class="due">বাকি ${R(tot-given)}</span></div>
+<button class="small del" onclick="del('${p.col}','${p.id}')">মুছুন</button></div></div>`}).join('')||'কোনো পার্টি নেই';
+let wages={};appr.forEach(b=>{let c=calc(b.x);
+let names=(b.x.labours||'').split(',').map(s=>s.trim()).filter(Boolean);
+if(names.length)names.forEach(n=>wages[n]=(wages[n]||0)+c.labour/names.length)});
+let attCount={};ATT.forEach(a=>{let k=a.type+': '+a.name;attCount[k]=(attCount[k]||0)+1});
+$('labourList').innerHTML=LAB.map(l=>`<div class="item"><div class="row"><div>👷 <b>${l.x.name}</b><br>
+${l.x.village||''} · ${l.x.mobile||''}<br>মজুরি <b>${R(wages[l.x.name]||0)}</b> · Advance ${R(l.x.advance)}<br>
+<span class="due">বাকি ${R((wages[l.x.name]||0)-(l.x.advance||0))}</span></div>
+<button class="small del" onclick="del('${l.col}','${l.id}')">মুছুন</button></div></div>`).join('')
++Object.keys(attCount).map(k=>`<div class="item">${k} · হাজিরা ${attCount[k]} দিন</div>`).join('');
+let vehEarn={};appr.forEach(b=>{if(b.x.vehicle)vehEarn[b.x.vehicle]=(vehEarn[b.x.vehicle]||0)+calc(b.x).vehicle});
+let fuelBy={};FUEL.forEach(f=>fuelBy[f.vehicle]=(fuelBy[f.vehicle]||0)+(f.amount||0));
+$('vehicleList').innerHTML=VEH.map(v=>`<div class="item"><div class="row"><div>🚚 <b>${v.x.no}</b> (${v.x.type||''})<br>
+ড্রাইভার: ${v.x.driver||'-'}<br>মোট ভাড়া <b>${R(vehEarn[v.x.no]||0)}</b> · Advance ${R(v.x.advance)}<br>
+<span class="due">বাকি ${R((vehEarn[v.x.no]||0)-(v.x.advance||0))}</span>
+${fuelBy[v.x.no]?'<br>⛽ তেল '+R(fuelBy[v.x.no]):''}</div>
+<button class="small del" onclick="del('${v.col}','${v.id}')">মুছুন</button></div></div>`).join('')||'কোনো গাড়ি নেই';
+let mills={};MILL.forEach(m=>mills[m.x.name]={sale:0,cash:0,bank:0,qty:0,info:m});
+appr.forEach(b=>{if(!b.x.mill||!b.x.saleRate)return;let c=calc(b.x);
+mills[b.x.mill]=mills[b.x.mill]||{sale:0,cash:0,bank:0,qty:0};
+mills[b.x.mill].sale+=c.sale;mills[b.x.mill].qty+=b.x.millQ||0});
+MILLPAY.forEach(m=>{mills[m.mill]=mills[m.mill]||{sale:0,cash:0,bank:0,qty:0};
+if(m.mode=='Cash')mills[m.mill].cash+=m.amount;else mills[m.mill].bank+=m.amount});
+let millDue=0;
+$('millList').innerHTML=Object.keys(mills).map(m=>{let o=mills[m];millDue+=o.sale-o.cash-o.bank;
+return `<div class="item">🏭 <b>${m}</b><br>Quantity ${o.qty.toFixed(2)} Q · Total ${R(o.sale)}<br>
+Cash ${R(o.cash)} · Bank ${R(o.bank)}<br><span class="due">পাওনা ${R(o.sale-o.cash-o.bank)}</span></div>`}).join('')||'কোনো মিল নেই';
+$('tMillDue').textContent=R(millDue)}
+function backupAll(){let data={date:today(),bookings:BOOK.map(b=>b.x),parties:PARTY.map(p=>p.x),
+labours:LAB.map(l=>l.x),vehicles:VEH.map(v=>v.x),mills:MILL.map(m=>m.x),
+payments:PAY,attendance:ATT,fuel:FUEL,millPayments:MILLPAY,drivers:DRIVERS};
+let a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+a.download='aadrika-backup-'+today()+'.json';a.click()}
+function exportCSV(){let rows=[['Date','BookingNo','PurchaseNo','Party','Paddy','Quantity','Rate','Purchase','Labour','Vehicle','Unloading','TotalCost','Mill','SaleQty','SaleRate','SaleAmount','Profit','Status']];
+loadFiltered().forEach(b=>{let x=b.x,c=calc(x);
+rows.push([x.date,x.bookingNo,x.purchaseNo,x.party,x.paddy,x.loadQ,x.rate,Math.round(c.purchase),Math.round(c.labour),Math.round(c.vehicle),c.unload,Math.round(c.cost),x.mill,x.millQ,x.saleRate,Math.round(c.sale),Math.round(c.profit),x.status])});
+let a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));
+a.download='load-report.csv';a.click()}
+function printLoad(){printTable('Load Report',$('loadTable').innerHTML)}
+function printProfit(){printTable('Profit / Loss Report',$('prTable').innerHTML)}
+function printTable(title,html){let w=window.open('','_blank');
+w.document.write(`<html><head><title>${title}</title><style>body{font-family:Georgia,serif;padding:16px}
+h2{color:#d35400;text-align:center}table{border-collapse:collapse;width:100%;font-size:11px}
+th,td{border:1px solid #ddd;padding:5px}th{background:#fdf2e3}button{display:none}</style></head><body>
+<h2>🌾 AADRIKA AGRO TRADING · ${title}</h2>`+html+
+`<script>window.onload=function(){window.print()}<\/script></body></html>`);w.document.close()}
+if(db){
+listen(['bookings2','bookings','booking'],v=>BOOK=v);
+listen(['parties','party'],v=>PARTY=v);
+listen(['labours','labour','labors'],v=>LAB=v);
+listen(['vehicles','vehicle'],v=>VEH=v);
+listen(['mills','mill'],v=>MILL=v);
+listen(['payments','payment'],v=>PAY=v.map(p=>p.x));
+listen(['attendance2','attendance'],v=>ATT=v.map(p=>p.x));
+listen(['fuel'],v=>FUEL=v.map(p=>p.x));
+listen(['millPayments'],v=>MILLPAY=v.map(p=>p.x));
+listen(['drivers','driver'],v=>DRIVERS=v.map(p=>p.x.name));
+}
+render();
+</script></body></html>
