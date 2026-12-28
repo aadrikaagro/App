@@ -6,30 +6,50 @@
 *{box-sizing:border-box;font-family:Georgia,serif}body{margin:0;background:#fff8ee;padding-bottom:140px;color:#5b2c0d}
 header{background:linear-gradient(180deg,#fff,#fff1dc);text-align:center;padding:15px 12px 9px;border-bottom:3px solid #f39c12}
 .logo{font-size:31px;letter-spacing:3px;color:#d35400;font-weight:bold}.logo small{display:block;font-size:10px;letter-spacing:4px;color:#b9770e}
-.banner{margin:13px;background:linear-gradient(135deg,#e67e22,#f39c12);color:#fff;text-align:center;padding:15px 10px;border-radius:40px;box-shadow:0 4px 14px #e67e2255}
+.banner{margin:13px;background:linear-gradient(135deg,#e67e22,#f39c12);color:#fff;text-align:center;padding:15px 10px;border-radius:40px}
 .banner h1{margin:0;font-size:24px;letter-spacing:2px}.banner p{margin:3px 0 0;letter-spacing:5px;font-size:12px}
 main{padding:0 14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
-.card{background:#fff;border:1px solid #f5cba7;border-radius:18px;padding:14px;box-shadow:0 2px 8px #d3540015;margin-bottom:11px}
-.card b{font-size:19px;color:#d35400}.card span{display:block;color:#935116;margin-bottom:4px;font-size:13px}
+.card{background:#fff;border:1px solid #f5cba7;border-radius:18px;padding:14px;margin-bottom:11px}
+.card b{font-size:19px;color:#d35400}.card span{display:block;color:#935116;font-size:13px}
 h2{color:#a04000;margin:9px 0 11px}input,select{width:100%;padding:11px;margin:5px 0;border:1px solid #edbb99;border-radius:12px;font-size:16px;background:#fffdf8}
 button{width:100%;padding:12px;border:0;border-radius:24px;background:linear-gradient(135deg,#e67e22,#f39c12);color:#fff;font-size:16px;font-weight:bold;margin-top:7px}
-.item{background:#fff;border:1px solid #f5cba7;border-radius:16px;padding:13px;margin:9px 0;box-shadow:0 2px 6px #d3540012;line-height:1.55}
+.item{background:#fff;border:1px solid #f5cba7;border-radius:16px;padding:13px;margin:9px 0;line-height:1.55}
 .row{display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap}
 .badge{background:#fdebd0;color:#b9770e;padding:4px 10px;border-radius:14px;font-size:12px;font-weight:bold}
 .ok{background:#d5f5e3;color:#1e8449}.no{background:#fadbd8;color:#c0392b}
 .small{width:auto;padding:8px 12px;font-size:14px}.green{background:#27ae60}.red{background:#fff;color:#c0392b;border:1.5px solid #e74c3c}.del{background:#e74c3c}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:grid;grid-template-columns:repeat(6,1fr);box-shadow:0 -2px 10px #d3540022;border-top:2px solid #f39c12}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:grid;grid-template-columns:repeat(6,1fr);border-top:2px solid #f39c12}
 nav button{background:none;color:#935116;border-radius:0;font-size:11px;padding:8px 1px;margin:0}
 nav button.on{color:#d35400;background:#fff3e0}
 .sec{display:none}.sec.on{display:block}.due{color:#c0392b;font-weight:bold}.profit{color:#1e8449;font-weight:bold}.loss{color:#c0392b;font-weight:bold}
 #login{position:fixed;inset:0;background:linear-gradient(180deg,#fff8ee,#fdebd0);z-index:9;display:flex;align-items:center;justify-content:center;padding:20px}
 #login .card{width:100%;max-width:360px;text-align:center}
 footer{background:linear-gradient(135deg,#d35400,#e67e22);color:#fff;text-align:center;padding:14px;letter-spacing:2px;margin-top:15px}
+label.chk{display:inline-block;background:#fff3e0;border:1px solid #f5cba7;border-radius:16px;padding:7px 11px;margin:3px;font-size:15px}
 </style></head><body>
 <div id="login"><div class="card"><div class="logo">🌾 AADRIKA<small>AGRO TRADING</small></div>
-<select id="role"><option value="owner">Admin / মালিক</option><option value="manager">লেবার ম্যানেজার</option></select>
+<select id="role"><option value="owner">Admin / মালিক</option>
+<option value="ashok">Ashok Baskey</option><option value="rahul">Rahul Lohar</option></select>
 <input id="pin" type="password" inputmode="numeric" placeholder="পিন নম্বর">
 <button onclick="doLogin()">ঢুকুন</button></div></div>
+<script>
+var myRole='owner',myName='Admin';
+var USERS={owner:{pin:'1234',name:'Admin',role:'owner'},
+ashok:{pin:'2026',name:'Ashok Baskey',role:'manager'},
+rahul:{pin:'2027',name:'Rahul Lohar',role:'manager'}};
+function doLogin(){var u=USERS[document.getElementById('role').value];
+if(!u||document.getElementById('pin').value.trim()!=u.pin)return alert('পিন ভুল');
+myRole=u.role;myName=u.name;
+document.getElementById('login').style.display='none';
+document.getElementById('who').textContent=u.name+' · Aadrika Agro Trading';
+if(myRole=='manager'){document.querySelectorAll('#nav button').forEach(function(b){
+if(['booking','load','labour'].indexOf(b.dataset.s)<0)b.style.display='none'});
+show('booking',document.querySelector('[data-s=booking]'))}}
+function show(id,btn){document.querySelectorAll('.sec').forEach(function(s){s.classList.remove('on')});
+document.getElementById(id).classList.add('on');
+document.querySelectorAll('nav button').forEach(function(b){b.classList.remove('on')});
+if(btn)btn.classList.add('on');window.scrollTo(0,0)}
+</script>
 
 <header><div class="logo">🌾 AADRIKA<small>AGRO TRADING · PURE RICE · GLOBAL TRADE</small></div>
 <p id="who" style="margin:6px 0 0;color:#935116">Admin · Aadrika Agro Trading</p></header>
@@ -46,35 +66,46 @@ footer{background:linear-gradient(135deg,#d35400,#e67e22);color:#fff;text-align:
 <div class="card"><span>লেবার মজুরি মোট</span><b id="tLabour">₹0</b></div></div></section>
 
 <section id="booking" class="sec"><h2>📅 Paddy Booking</h2><div class="card">
-<input id="bParty" list="partyDL" placeholder="Party Name / পার্টির নাম"><datalist id="partyDL"></datalist>
-<input id="bPhone" type="tel" placeholder="ফোন নম্বর">
-<input id="bPaddy" list="paddyDL" placeholder="Paddy Name / ধানের নাম">
-<datalist id="paddyDL"><option value="Swarna"></option><option value="Minikit"></option><option value="Ratna"></option><option value="MTU-7029"></option><option value="IR-64"></option><option value="Gobindobhog"></option><option value="Shatabdi"></option><option value="Hybrid"></option></datalist>
+<label>পার্টি বাছুন</label><select id="bParty" onchange="partyPicked()"></select>
+<input id="bPhone" type="tel" placeholder="ফোন নম্বর (নিজে আসবে)">
+<label>ধান বাছুন</label><select id="bPaddy" onchange="paddyPicked()"></select>
 <input id="bQty" type="number" step="0.01" placeholder="আনুমানিক কত Quintal দেবে">
 <input id="bRate" type="number" placeholder="দাম / Quintal ₹">
 <input id="bAdvance" type="number" placeholder="অগ্রিম দিলে লিখুন">
 <label>তারিখ</label><input id="bDate" type="date">
 <button onclick="addBooking()">Booking করুন</button></div>
+
+<div class="card" id="tagBox" style="display:none;border:2px solid #e67e22">
+<b id="tagTitle">🏷️ ট্যাগ করুন</b>
+<label>গাড়ি বাছুন</label><select id="tgVehicle" onchange="vehiclePicked()"></select>
+<input id="tgVehicleRate" type="number" placeholder="গাড়ি ভাড়া / Quintal ₹">
+<label>লেবার বাছুন (একাধিক হতে পারে)</label><div id="tgLabours"></div>
+<button class="small" onclick="newLabour()">+ নতুন লেবার যোগ করুন</button>
+<input id="tgLabourRate" type="number" placeholder="লেবার মজুরি / Quintal ₹ (সবার মোট)" value="28">
+<label>ড্রাইভার বাছুন</label><div id="tgDrivers"></div>
+<button class="small" onclick="newDriver()">+ নতুন ড্রাইভার যোগ করুন</button>
+<label>কোথায় যাবে</label><select id="tgDest"><option>Mill</option><option>Godown</option></select>
+<label>মিল বাছুন</label><select id="tgMill" onchange="millPicked('tgMill')"></select>
+<button onclick="saveTag()">ট্যাগ সেভ করুন</button>
+<button class="red" onclick="document.getElementById('tagBox').style.display='none'">বাতিল</button></div>
+
 <input id="searchBk" placeholder="🔍 Booking No / Purchase No / পার্টি দিয়ে খুঁজুন" oninput="render()">
 <div id="bookingList"></div></section>
 
 <section id="approval" class="sec"><h2>✅ Today's Approvals</h2>
 <input id="apDate" type="date" onchange="render()"><div id="approvalList"></div></section>
-
 <section id="purchase" class="sec"><h2>🌾 Paddy Purchase</h2>
 <input id="searchPur" placeholder="🔍 Purchase No / Booking No / পার্টি দিয়ে খুঁজুন" oninput="render()">
 <div id="purchaseSummary"></div><div id="purchaseList"></div></section>
-
 <section id="load" class="sec"><h2>🚚 Load Report</h2>
 <button onclick="exportCSV()">⬇ Export Excel (CSV)</button>
 <div id="loadSummary" style="margin-top:11px"></div><div id="loadList"></div></section>
-
 <section id="profit" class="sec"><h2>📈 Profit / Loss</h2>
 <input id="prDate" type="date" onchange="render()"><div id="profitList"></div></section>
 
 <section id="payment" class="sec"><h2>💰 Payment</h2><div class="card">
-<input id="payParty" list="partyDL" placeholder="Party Name">
-<input id="payBk" placeholder="Booking No (BK-1001)">
+<label>পার্টি বাছুন</label><select id="payParty" onchange="payPartyPicked()"></select>
+<label>Booking বাছুন</label><select id="payBk"></select>
 <label>Payment Date</label><input id="payDate" type="date">
 <select id="payMode"><option>Cash</option><option>Bank</option></select>
 <input id="payAmt" type="number" placeholder="Amount Paid ₹">
@@ -97,7 +128,8 @@ footer{background:linear-gradient(135deg,#d35400,#e67e22);color:#fff;text-align:
 <input id="lbAdvance" type="number" placeholder="Advance Paid">
 <button onclick="addLabour()">+ Add Labour</button></div>
 <div class="card"><b>Attendance</b>
-<input id="aName" placeholder="নাম"><select id="aType"><option>লেবার</option><option>ড্রাইভার</option></select>
+<select id="aType" onchange="render()"><option>লেবার</option><option>ড্রাইভার</option></select>
+<label>নাম বাছুন</label><select id="aName" onchange="attPicked()"></select>
 <input id="aDate" type="date"><button onclick="addAtt()">হাজিরা যোগ করুন</button></div>
 <div id="labourList"></div></section>
 
@@ -110,7 +142,8 @@ footer{background:linear-gradient(135deg,#d35400,#e67e22);color:#fff;text-align:
 <input id="vAdvance" type="number" placeholder="Advance Paid">
 <button onclick="addVehicle()">+ Add Vehicle</button></div>
 <div class="card"><b>তেলের খরচ (নিজের গাড়ি)</b>
-<input id="fVehicle" placeholder="গাড়ির নম্বর"><input id="fAmt" type="number" placeholder="তেলের টাকা">
+<label>গাড়ি বাছুন</label><select id="fVehicle" onchange="fuelPicked()"></select>
+<input id="fAmt" type="number" placeholder="তেলের টাকা">
 <button onclick="addFuel()">তেল যোগ করুন</button></div>
 <div id="vehicleList"></div></section>
 
@@ -119,7 +152,7 @@ footer{background:linear-gradient(135deg,#d35400,#e67e22);color:#fff;text-align:
 <input id="mlAddress" placeholder="Address"><input id="mlRemarks" placeholder="Remarks">
 <button onclick="addMill()">+ Add Mill</button></div>
 <div class="card"><b>মিল থেকে টাকা এল</b>
-<input id="mName" list="millDL" placeholder="মিলের নাম"><datalist id="millDL"></datalist>
+<label>মিল বাছুন</label><select id="mName" onchange="millPicked('mName')"></select>
 <input id="mAmt" type="number" placeholder="কত টাকা এল">
 <select id="mMode"><option>Cash</option><option>Bank</option></select>
 <button onclick="addMillPay()">টাকা পেলাম</button></div>
@@ -137,57 +170,94 @@ footer{background:linear-gradient(135deg,#d35400,#e67e22);color:#fff;text-align:
 <button data-s="party" onclick="show('party',this)">👥 Parties</button>
 <button data-s="labour" onclick="show('labour',this)">👷 Labour</button>
 <button data-s="vehicle" onclick="show('vehicle',this)">🚚 Vehicle</button>
-<button data-s="mill" onclick="show('mill',this)">🏭 Mill</button>
-</nav>
+<button data-s="mill" onclick="show('mill',this)">🏭 Mill</button></nav>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyA_nB02bCGJaXYBkQ8KWB1DrkL7WsYQ8yA",authDomain:"aadrika-agro-trading-72ef5.firebaseapp.com",projectId:"aadrika-agro-trading-72ef5",storageBucket:"aadrika-agro-trading-72ef5.firebasestorage.app",messagingSenderId:"367806412040",appId:"1:367806412040:web:b3879d6e2b6be4138fe8bd"};
-firebase.initializeApp(firebaseConfig);const db=firebase.firestore();
+let db=null;try{firebase.initializeApp(firebaseConfig);db=firebase.firestore()}catch(e){}
 const $=id=>document.getElementById(id),today=()=>new Date().toISOString().slice(0,10),R=n=>'₹'+Math.round(n||0).toLocaleString('en-IN');
-let myRole='owner',BOOK=[],PARTY=[],LAB=[],VEH=[],MILL=[],PAY=[],ATT=[],FUEL=[],MILLPAY=[];
-function doLogin(){let r=$('role').value,p=$('pin').value;
-if(r=='owner'&&p!='1234')return alert('পিন ভুল');
-if(r=='manager'&&p!='5678')return alert('পিন ভুল');
-myRole=r;$('login').style.display='none';
-if(r=='manager'){$('who').textContent='লেবার ম্যানেজার · Aadrika Agro Trading';
-document.querySelectorAll('#nav button').forEach(b=>{if(!['booking','load','labour'].includes(b.dataset.s))b.style.display='none'});
-show('booking',document.querySelector('[data-s=booking]'))}}
-function show(id,btn){document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');
-document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));if(btn)btn.classList.add('on');window.scrollTo(0,0)}
-async function addBooking(){if(!$('bParty').value)return alert('পার্টির নাম লিখুন');
-if(!$('bPaddy').value)return alert('ধানের নাম লিখুন');
+let BOOK=[],PARTY=[],LAB=[],VEH=[],MILL=[],PAY=[],ATT=[],FUEL=[],MILLPAY=[],DRIVERS=[],tagId=null;
+let PADDY=['Swarna','Minikit','Ratna','MTU-7029','IR-64','Gobindobhog','Shatabdi','Hybrid'];
+function opts(id,items,ph,keep){let el=$(id),cur=keep?el.value:'';
+el.innerHTML=`<option value="">${ph}</option>`+items.map(i=>`<option>${i}</option>`).join('')+`<option value="__new">+ নতুন যোগ করুন</option>`;
+if(cur&&[...el.options].some(o=>o.value==cur))el.value=cur}
+async function partyPicked(){let v=$('bParty').value;
+if(v=='__new'){let n=prompt('নতুন পার্টির নাম');if(!n){$('bParty').value='';return}
+let ph=prompt('ফোন নম্বর',''),vil=prompt('গ্রাম','');
+await db.collection('parties').add({name:n,mobile:ph,village:vil,address:'',district:'',state:'West Bengal'});
+setTimeout(()=>{$('bParty').value=n;$('bPhone').value=ph},600);return}
+let p=PARTY.find(x=>x.x.name==v);$('bPhone').value=p?(p.x.mobile||''):''}
+function paddyPicked(){if($('bPaddy').value!='__new')return;
+let n=prompt('নতুন ধানের নাম');if(!n){$('bPaddy').value='';return}
+PADDY.push(n);opts('bPaddy',PADDY,'ধান বাছুন');$('bPaddy').value=n}
+async function vehiclePicked(){let v=$('tgVehicle').value;
+if(v=='__new'){let n=prompt('গাড়ির নম্বর');if(!n){$('tgVehicle').value='';return}
+let t=prompt('নিজের গাড়ি না ভাড়া গাড়ি?','ভাড়া গাড়ি'),d=prompt('ড্রাইভারের নাম','');
+await db.collection('vehicles').add({no:n,type:t,driver:d,mobile:'',dest:'',advance:0});
+setTimeout(()=>$('tgVehicle').value=n,600)}}
+async function millPicked(id){let v=$(id).value;if(v!='__new')return;
+let n=prompt('নতুন মিলের নাম');if(!n){$(id).value='';return}
+let ph=prompt('মিলের ফোন','');
+await db.collection('mills').add({name:n,mobile:ph,address:'',remarks:'',status:'Active'});
+setTimeout(()=>$(id).value=n,600)}
+async function newLabour(){let n=prompt('নতুন লেবারের নাম');if(!n)return;
+await db.collection('labours').add({name:n,village:'',mobile:'',work:'Loading',advance:0})}
+async function newDriver(){let n=prompt('নতুন ড্রাইভারের নাম');if(!n)return;
+await db.collection('drivers').add({name:n})}
+async function fuelPicked(){if($('fVehicle').value!='__new')return;
+let n=prompt('গাড়ির নম্বর');if(!n){$('fVehicle').value='';return}
+await db.collection('vehicles').add({no:n,type:'নিজের গাড়ি',driver:'',mobile:'',dest:'',advance:0});
+setTimeout(()=>$('fVehicle').value=n,600)}
+async function attPicked(){if($('aName').value!='__new')return;
+let n=prompt('নতুন নাম');if(!n){$('aName').value='';return}
+if($('aType').value=='ড্রাইভার')await db.collection('drivers').add({name:n});
+else await db.collection('labours').add({name:n,village:'',mobile:'',work:'Loading',advance:0});
+setTimeout(()=>$('aName').value=n,600)}
+function payPartyPicked(){let p=$('payParty').value;
+if(p=='__new'){$('payParty').value='';alert('পার্টি আগে Parties থেকে যোগ করুন');return}
+let list=BOOK.filter(b=>!p||b.x.party==p);
+$('payBk').innerHTML='<option value="">Booking বাছুন</option>'+list.map(b=>`<option>${b.x.bookingNo}</option>`).join('')}
+async function addBooking(){if(!$('bParty').value||$('bParty').value=='__new')return alert('পার্টি বাছুন');
+if(!$('bPaddy').value||$('bPaddy').value=='__new')return alert('ধান বাছুন');
 let no='BK-'+(1001+BOOK.length);
 await db.collection('bookings2').add({bookingNo:no,purchaseNo:'',party:$('bParty').value,phone:$('bPhone').value,
 paddy:$('bPaddy').value,estQ:+$('bQty').value||0,rate:+$('bRate').value||0,advance:+$('bAdvance').value||0,
 date:$('bDate').value||today(),status:'Booked',vehicle:'',vehicleType:'',vehicleRate:0,labours:'',labourRate:0,
-drivers:'',mill:'',destination:'',loadQ:0,millQ:0,saleRate:0,unloading:0});
-['bParty','bPhone','bPaddy','bQty','bRate','bAdvance'].forEach(i=>$(i).value='');
+drivers:'',mill:'',destination:'',loadQ:0,millQ:0,saleRate:0,unloading:0,by:myName});
+['bQty','bRate','bAdvance'].forEach(i=>$(i).value='');
 alert('Booking হয়ে গেছে ✅\nBooking No: '+no)}
 function calc(x){let q=x.loadQ||0,mq=x.millQ||0;
 let purchase=q*(x.rate||0),labour=q*(x.labourRate||0),vehicle=q*(x.vehicleRate||0),unload=x.unloading||0;
 let cost=purchase+labour+vehicle+unload,sale=mq*(x.saleRate||0);
 return{q,mq,purchase,labour,vehicle,unload,cost,sale,profit:sale-cost}}
 function paidFor(bk){return PAY.filter(p=>p.bookingNo==bk).reduce((a,p)=>a+(p.amount||0),0)}
-function tag(id){let v=prompt('গাড়ির নম্বর');if(!v)return;
-let t=prompt('গাড়ি: নিজের না ভাড়া?','ভাড়া');
-let vr=prompt('গাড়ি ভাড়া / Quintal ₹','0');
-let lab=prompt('লেবারদের নাম, কমা দিয়ে লিখুন');
-let lr=prompt('লেবার মজুরি / Quintal ₹ (সবার মোট)','28');
-let drv=prompt('ড্রাইভারদের নাম, কমা দিয়ে');
-let dest=prompt('Destination: Mill না Godown?','Mill');
-let mill=dest=='Mill'?prompt('কোন মিলে যাবে?'):'';
-db.collection('bookings2').doc(id).update({vehicle:v,vehicleType:t,vehicleRate:+vr||0,labours:lab||'',
-labourRate:+lr||0,drivers:drv||'',destination:dest,mill:mill||'',status:'Tagged'})}
+function tag(id){tagId=id;let x=BOOK.find(b=>b.id==id).x;
+$('tagTitle').textContent='🏷️ ট্যাগ: '+x.party+' ('+x.bookingNo+')';
+$('tagBox').style.display='block';render();
+$('tgVehicle').value=x.vehicle||'';$('tgVehicleRate').value=x.vehicleRate||'';
+$('tgLabourRate').value=x.labourRate||28;$('tgDest').value=x.destination||'Mill';$('tgMill').value=x.mill||'';
+document.querySelectorAll('.tgLab').forEach(c=>c.checked=(x.labours||'').split(',').map(s=>s.trim()).includes(c.value));
+document.querySelectorAll('.tgDrv').forEach(c=>c.checked=(x.drivers||'').split(',').map(s=>s.trim()).includes(c.value));
+$('tagBox').scrollIntoView()}
+async function saveTag(){let v=$('tgVehicle').value;
+if(!v||v=='__new')return alert('গাড়ি বাছুন');
+let veh=VEH.find(x=>x.x.no==v);
+let labs=[...document.querySelectorAll('.tgLab:checked')].map(c=>c.value).join(', ');
+let drvs=[...document.querySelectorAll('.tgDrv:checked')].map(c=>c.value).join(', ');
+await db.collection('bookings2').doc(tagId).update({vehicle:v,vehicleType:veh?veh.x.type:'',
+vehicleRate:+$('tgVehicleRate').value||0,labours:labs,labourRate:+$('tgLabourRate').value||0,
+drivers:drvs,destination:$('tgDest').value,
+mill:$('tgDest').value=='Mill'?$('tgMill').value:'',status:'Tagged'});
+$('tagBox').style.display='none';alert('ট্যাগ হয়ে গেছে ✅ সব লেজারে চলে গেছে')}
 function loadReport(id){let lq=prompt('Actual Weight / আসল ওজন কত Quintal? (যেমন 118.50)');if(!lq)return;
 let mq=prompt('মিলে পৌঁছানোর পর ওজন কত Quintal?','0');
 let sr=prompt('মিলে বিক্রির দর / Quintal ₹','0');
 let un=prompt('Unloading খরচ ₹','0');
-db.collection('bookings2').doc(id).update({loadQ:+lq||0,millQ:+mq||0,saleRate:+sr||0,unloading:+un||0,status:'Pending Approval'})}
+db.collection('bookings2').doc(id).update({loadQ:+lq||0,millQ:+mq||0,saleRate:+sr||0,unloading:+un||0,status:'Pending Approval',loadBy:myName})}
 function editRate(id,old){let r=prompt('নতুন দাম / Quintal ₹ (কোয়ালিটি অনুযায়ী)',old);
 if(r)db.collection('bookings2').doc(id).update({rate:+r})}
-function approve(id){let x=BOOK.find(b=>b.id==id).x;
-let upd={status:'Approved'};
+function approve(id){let x=BOOK.find(b=>b.id==id).x,upd={status:'Approved'};
 if(!x.purchaseNo)upd.purchaseNo='PPB-'+(1001+BOOK.filter(b=>b.x.purchaseNo).length);
 db.collection('bookings2').doc(id).update(upd)}
 function setSt(id,st){db.collection('bookings2').doc(id).update({status:st})}
@@ -213,20 +283,21 @@ async function addMill(){if(!$('mlName').value)return alert('মিলের ন
 await db.collection('mills').add({name:$('mlName').value,mobile:$('mlMobile').value,
 address:$('mlAddress').value,remarks:$('mlRemarks').value,status:'Active'});
 ['mlName','mlMobile','mlAddress','mlRemarks'].forEach(i=>$(i).value='')}
-async function addAtt(){if(!$('aName').value)return alert('নাম লিখুন');
-await db.collection('attendance2').add({name:$('aName').value,type:$('aType').value,date:$('aDate').value||today()});$('aName').value=''}
-async function addFuel(){await db.collection('fuel').add({vehicle:$('fVehicle').value,amount:+$('fAmt').value||0,date:today()});$('fVehicle').value=$('fAmt').value=''}
-async function addMillPay(){if(!$('mName').value)return alert('মিলের নাম লিখুন');
+async function addAtt(){if(!$('aName').value||$('aName').value=='__new')return alert('নাম বাছুন');
+await db.collection('attendance2').add({name:$('aName').value,type:$('aType').value,date:$('aDate').value||today()})}
+async function addFuel(){if(!$('fVehicle').value||$('fVehicle').value=='__new')return alert('গাড়ি বাছুন');
+await db.collection('fuel').add({vehicle:$('fVehicle').value,amount:+$('fAmt').value||0,date:today()});$('fAmt').value=''}
+async function addMillPay(){if(!$('mName').value||$('mName').value=='__new')return alert('মিল বাছুন');
 await db.collection('millPayments').add({mill:$('mName').value,amount:+$('mAmt').value||0,mode:$('mMode').value,date:today()});$('mAmt').value=''}
 function card(b,buttons){let x=b.x,c=calc(x),paid=paidFor(x.bookingNo);
 let cls=x.status=='Approved'?'ok':x.status=='Rejected'?'no':'';
 let diff=(x.millQ||0)-(x.loadQ||0);
 return `<div class="item"><div class="row"><b style="color:#d35400">${x.party}</b><span class="badge ${cls}">● ${x.status}</span></div>
 🧾 <b>Booking No: ${x.bookingNo||'-'}</b>${x.purchaseNo?` · <b>Purchase No: ${x.purchaseNo}</b>`:''}<br>
-🌾 <b>${x.paddy}</b> · ${x.date} · ${x.phone||''}<br>
+🌾 <b>${x.paddy}</b> · ${x.date} · ${x.phone||''}${x.by?' · বুকিং: '+x.by:''}<br>
 আনুমানিক ${x.estQ} Quintal · দর ${R(x.rate)}/Quintal<br>
 ${x.vehicle?`🚚 ${x.vehicle} (${x.vehicleType}) ভাড়া ${R(x.vehicleRate)}/Q<br>👷 ${x.labours} · মজুরি ${R(x.labourRate)}/Q<br>🧑‍✈️ ${x.drivers||'-'} · ${x.destination||''} ${x.mill?'· 🏭 '+x.mill:''}<br>`:''}
-${x.loadQ?`লোড ${x.loadQ} Q · মিলে ${x.millQ} Q · <span class="${diff<0?'loss':'profit'}">${diff<0?'কম':'বেশি'} ${Math.abs(diff).toFixed(2)} Q</span><br>
+${x.loadQ?`লোড ${x.loadQ} Q · মিলে ${x.millQ} Q · <span class="${diff<0?'loss':'profit'}">${diff<0?'কম':'বেশি'} ${Math.abs(diff).toFixed(2)} Q</span>${x.loadBy?' · রিপোর্ট: '+x.loadBy:''}<br>
 কেনা ${R(c.purchase)} · লেবার ${R(c.labour)} · গাড়ি ${R(c.vehicle)} · Unloading ${R(c.unload)}<br>
 <b>Total Cost ${R(c.cost)}</b> · বিক্রি ${R(c.sale)}<br>
 <span class="${c.profit>=0?'profit':'loss'}">${c.profit>=0?'Profit':'Loss'} ${R(Math.abs(c.profit))}</span><br>`:''}
@@ -240,11 +311,23 @@ ${myRole=='owner'?`<button class="small" onclick="editRate('${b.id}',${x.rate})"
 <button class="small del" onclick="del('bookings2','${b.id}')">মুছুন</button>`:''}</div>`:''}</div>`}
 function render(){let appr=BOOK.filter(b=>b.x.status=='Approved');
 let pend=BOOK.filter(b=>b.x.status=='Pending Approval');
+opts('bParty',PARTY.map(p=>p.x.name),'পার্টি বাছুন',1);
+opts('payParty',PARTY.map(p=>p.x.name),'পার্টি বাছুন',1);
+opts('bPaddy',PADDY,'ধান বাছুন',1);
+opts('tgVehicle',VEH.map(v=>v.x.no),'গাড়ি বাছুন',1);
+opts('fVehicle',VEH.map(v=>v.x.no),'গাড়ি বাছুন',1);
+opts('tgMill',MILL.map(m=>m.x.name),'মিল বাছুন',1);
+opts('mName',MILL.map(m=>m.x.name),'মিল বাছুন',1);
+let attNames=$('aType').value=='ড্রাইভার'?DRIVERS:LAB.map(l=>l.x.name);
+opts('aName',attNames,'নাম বাছুন',1);
+let labChecked=[...document.querySelectorAll('.tgLab:checked')].map(c=>c.value);
+$('tgLabours').innerHTML=LAB.map(l=>`<label class="chk"><input type="checkbox" class="tgLab" value="${l.x.name}" ${labChecked.includes(l.x.name)?'checked':''}> ${l.x.name}</label>`).join('')||'লেবার যোগ করা নেই';
+let drvChecked=[...document.querySelectorAll('.tgDrv:checked')].map(c=>c.value);
+$('tgDrivers').innerHTML=DRIVERS.map(n=>`<label class="chk"><input type="checkbox" class="tgDrv" value="${n}" ${drvChecked.includes(n)?'checked':''}> ${n}</label>`).join('')||'ড্রাইভার যোগ করা নেই';
 let q=($('searchBk').value||'').toLowerCase();
 $('bookingList').innerHTML=BOOK.filter(b=>!q||JSON.stringify(b.x).toLowerCase().includes(q))
 .map(b=>card(b,true)).join('')||'কোনো বুকিং নেই';
-let ad=$('apDate').value;
-let apList=pend.filter(b=>!ad||b.x.date==ad);
+let ad=$('apDate').value,apList=pend.filter(b=>!ad||b.x.date==ad);
 $('approvalList').innerHTML=apList.map(b=>card(b,true)).join('')||'Pending বুকিং নেই 🎉';
 if(apList.length)$('approvalList').innerHTML+=`<div class="item"><b>${apList.length}টি বুকিং · Total Quantity ${apList.reduce((a,b)=>a+(b.x.loadQ||b.x.estQ||0),0).toFixed(2)} Q · Total Amount ${R(apList.reduce((a,b)=>a+calc(b.x).purchase,0))}</b></div>`;
 let pq2=($('searchPur').value||'').toLowerCase();
@@ -253,4 +336,92 @@ $('purchaseSummary').innerHTML=`<div class="grid">
 <div class="card"><span>মোট Purchase</span><b>${appr.length}টি</b></div>
 <div class="card"><span>মোট পরিমাণ</span><b>${appr.reduce((a,b)=>a+(b.x.loadQ||0),0).toFixed(2)} Q</b></div>
 <div class="card"><span>মোট কেনা টাকা</span><b>${R(appr.reduce((a,b)=>a+calc(b.x).purchase,0))}</b></div>
-<div class="card"><span>Ba
+<div class="card"><span>Balance Due</span><b>${R(appr.reduce((a,b)=>a+calc(b.x).purchase-(b.x.advance||0)-paidFor(b.x.bookingNo),0))}</b></div></div>`;
+$('purchaseList').innerHTML=purList.map(b=>card(b,false)).join('')||'এখনো কোনো Purchase Approve হয়নি';
+$('loadList').innerHTML=BOOK.filter(b=>b.x.loadQ).map(b=>card(b,false)).join('')||'কোনো লোড হয়নি';
+let P=0,S=0,C=0,PR=0,PD=0,LABT=0;
+appr.forEach(b=>{let c=calc(b.x);P+=c.purchase;S+=c.sale;C+=c.cost;PR+=c.profit;LABT+=c.labour;
+PD+=c.purchase-(b.x.advance||0)-paidFor(b.x.bookingNo)});
+$('tPending').textContent=pend.length;$('tLoads').textContent=appr.length;
+$('tPurchase').textContent=R(P);$('tSale').textContent=R(S);$('tProfit').textContent=R(PR);
+$('tPartyDue').textContent=R(PD);$('tLabour').textContent=R(LABT);
+$('loadSummary').innerHTML=`<div class="grid">
+<div class="card"><span>Total Loads</span><b>${appr.length}</b></div>
+<div class="card"><span>Total Quantity</span><b>${appr.reduce((a,b)=>a+(b.x.loadQ||0),0).toFixed(2)} Q</b></div>
+<div class="card"><span>Total Purchase</span><b>${R(P)}</b></div>
+<div class="card"><span>Total Cost</span><b>${R(C)}</b></div>
+<div class="card"><span>Total Sale</span><b>${R(S)}</b></div>
+<div class="card"><span>Net Profit</span><b>${R(PR)}</b></div></div>`;
+let pd=$('prDate').value,byDate={};
+appr.filter(b=>!pd||b.x.date==pd).forEach(b=>{let d=b.x.date,c=calc(b.x);
+byDate[d]=byDate[d]||{p:0,s:0,l:0,v:0,u:0};byDate[d].p+=c.purchase;byDate[d].s+=c.sale;
+byDate[d].l+=c.labour;byDate[d].v+=c.vehicle;byDate[d].u+=c.unload});
+$('profitList').innerHTML=Object.keys(byDate).sort().reverse().map(d=>{let o=byDate[d];
+let net=o.s-(o.p+o.l+o.v+o.u),margin=o.s?(net/o.s*100).toFixed(1):0;
+return `<div class="item"><b>${d}</b><br>Purchase ${R(o.p)} · Sale ${R(o.s)}<br>
+Labour ${R(o.l)} · Vehicle ${R(o.v)} · Mill/Unloading ${R(o.u)}<br>
+<span class="${net>=0?'profit':'loss'}">${net>=0?'Net Profit':'Net Loss'} ${R(Math.abs(net))} · Margin ${margin}%</span></div>`}).join('')||'Approved লোড হলে হিসাব আসবে';
+$('paymentList').innerHTML=PAY.map(p=>`<div class="item"><b>${p.party}</b> · ${p.bookingNo}<br>
+${p.date} · ${p.mode} · <b>${R(p.amount)}</b><br>${p.ref?'Ref: '+p.ref+'<br>':''}${p.remarks||''}</div>`).join('')
++(PAY.length?`<div class="item"><b>Total Paid ${R(PAY.reduce((a,p)=>a+(p.amount||0),0))}</b></div>`:'কোনো Payment নেই');
+let pq=($('searchParty').value||'').toLowerCase();
+$('partyList').innerHTML=PARTY.filter(p=>!pq||JSON.stringify(p.x).toLowerCase().includes(pq)).map(p=>{
+let mine=appr.filter(b=>b.x.party==p.x.name);
+let tot=mine.reduce((a,b)=>a+calc(b.x).purchase,0);
+let given=mine.reduce((a,b)=>a+(b.x.advance||0)+paidFor(b.x.bookingNo),0);
+let qty=mine.reduce((a,b)=>a+(b.x.loadQ||0),0);
+return `<div class="item"><div class="row"><div><b>${p.x.name}</b><br>${p.x.village||''} · ${p.x.mobile||''}<br>
+${p.x.address||''} ${p.x.district||''}<br>Quantity ${qty.toFixed(2)} Q · Total ${R(tot)}<br>
+<span class="due">Balance Due ${R(tot-given)}</span></div>
+<button class="small del" onclick="del('parties','${p.id}')">মুছুন</button></div></div>`}).join('')||'কোনো পার্টি যোগ হয়নি';
+let wages={};appr.forEach(b=>{let c=calc(b.x);
+let names=(b.x.labours||'').split(',').map(s=>s.trim()).filter(Boolean);
+if(names.length)names.forEach(n=>wages[n]=(wages[n]||0)+c.labour/names.length)});
+let attCount={};ATT.forEach(a=>{let k=a.type+': '+a.name;attCount[k]=(attCount[k]||0)+1});
+$('labourList').innerHTML=LAB.map(l=>`<div class="item"><div class="row"><div>👷 <b>${l.x.name}</b> · ${l.x.work}<br>
+${l.x.village||''} · ${l.x.mobile||''}<br>মজুরি পাওনা <b>${R(wages[l.x.name]||0)}</b> · Advance ${R(l.x.advance)}<br>
+<span class="due">Balance Due ${R((wages[l.x.name]||0)-(l.x.advance||0))}</span></div>
+<button class="small del" onclick="del('labours','${l.id}')">মুছুন</button></div></div>`).join('')
++Object.keys(attCount).map(k=>`<div class="item">${k}<br>হাজিরা ${attCount[k]} দিন ${k.startsWith('ড্রাইভার')?'· <b>'+R(attCount[k]*400)+'</b> (দিনে 400)':''}</div>`).join('');
+let vehEarn={};appr.forEach(b=>{if(b.x.vehicle)vehEarn[b.x.vehicle]=(vehEarn[b.x.vehicle]||0)+calc(b.x).vehicle});
+let fuelBy={};FUEL.forEach(f=>fuelBy[f.vehicle]=(fuelBy[f.vehicle]||0)+(f.amount||0));
+$('vehicleList').innerHTML=VEH.map(v=>`<div class="item"><div class="row"><div>🚚 <b>${v.x.no}</b> (${v.x.type})<br>
+ড্রাইভার: ${v.x.driver||'-'} · ${v.x.mobile||''}<br>${v.x.dest||''}<br>
+মোট ভাড়া/আয় <b>${R(vehEarn[v.x.no]||0)}</b> · Advance ${R(v.x.advance)}<br>
+<span class="due">Balance Due ${R((vehEarn[v.x.no]||0)-(v.x.advance||0))}</span>
+${fuelBy[v.x.no]?`<br>⛽ তেল খরচ ${R(fuelBy[v.x.no])}`:''}</div>
+<button class="small del" onclick="del('vehicles','${v.id}')">মুছুন</button></div></div>`).join('')||'কোনো গাড়ি যোগ হয়নি';
+let mills={};MILL.forEach(m=>mills[m.x.name]={sale:0,cash:0,bank:0,qty:0,info:m});
+appr.forEach(b=>{if(!b.x.mill)return;let c=calc(b.x);
+mills[b.x.mill]=mills[b.x.mill]||{sale:0,cash:0,bank:0,qty:0};
+mills[b.x.mill].sale+=c.sale;mills[b.x.mill].qty+=b.x.millQ||0});
+MILLPAY.forEach(m=>{mills[m.mill]=mills[m.mill]||{sale:0,cash:0,bank:0,qty:0};
+if(m.mode=='Cash')mills[m.mill].cash+=m.amount;else mills[m.mill].bank+=m.amount});
+let millDue=0;
+$('millList').innerHTML=Object.keys(mills).map(m=>{let o=mills[m],due=o.sale-o.cash-o.bank;millDue+=due;
+return `<div class="item">🏭 <b>${m}</b> ${o.info?'· '+(o.info.x.mobile||'')+' '+(o.info.x.address||''):''}<br>
+Quantity Sent ${o.qty.toFixed(2)} Q · Total Amount ${R(o.sale)}<br>
+Cash এসেছে ${R(o.cash)} · Bank এসেছে ${R(o.bank)}<br>
+<span class="due">Balance Due / পাওনা ${R(due)}</span>
+${o.info?`<div class="row" style="margin-top:6px"><span></span><button class="small del" onclick="del('mills','${o.info.id}')">মুছুন</button></div>`:''}</div>`}).join('')||'কোনো মিল যোগ হয়নি';
+$('tMillDue').textContent=R(millDue)}
+function exportCSV(){let rows=[['BookingNo','PurchaseNo','Date','Party','Paddy','LoadQ','Rate','Purchase','Labour','Vehicle','Unloading','TotalCost','Mill','MillQ','SaleRate','Sale','Profit','Status']];
+BOOK.forEach(b=>{let x=b.x,c=calc(x);
+rows.push([x.bookingNo,x.purchaseNo,x.date,x.party,x.paddy,x.loadQ,x.rate,Math.round(c.purchase),Math.round(c.labour),Math.round(c.vehicle),c.unload,Math.round(c.cost),x.mill,x.millQ,x.saleRate,Math.round(c.sale),Math.round(c.profit),x.status])});
+let a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));
+a.download='load-report.csv';a.click()}
+if(db){
+db.collection('bookings2').onSnapshot(s=>{BOOK=s.docs.map(d=>({id:d.id,x:d.data()}));render()});
+db.collection('parties').onSnapshot(s=>{PARTY=s.docs.map(d=>({id:d.id,x:d.data()}));render()});
+db.collection('labours').onSnapshot(s=>{LAB=s.docs.map(d=>({id:d.id,x:d.data()}));render()});
+db.collection('vehicles').onSnapshot(s=>{VEH=s.docs.map(d=>({id:d.id,x:d.data()}));render()});
+db.collection('mills').onSnapshot(s=>{MILL=s.docs.map(d=>({id:d.id,x:d.data()}));render()});
+db.collection('payments').onSnapshot(s=>{PAY=s.docs.map(d=>d.data());render()});
+db.collection('attendance2').onSnapshot(s=>{ATT=s.docs.map(d=>d.data());render()});
+db.collection('fuel').onSnapshot(s=>{FUEL=s.docs.map(d=>d.data());render()});
+db.collection('millPayments').onSnapshot(s=>{MILLPAY=s.docs.map(d=>d.data());render()});
+db.collection('drivers').onSnapshot(s=>{DRIVERS=s.docs.map(d=>d.data().name);render()});
+}
+render();
+</script></body></html>
