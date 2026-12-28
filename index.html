@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aadrika Agro Trading</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#f2f7f2}
+header{background:#1b7a43;color:#fff;padding:16px;text-align:center;font-size:20px;font-weight:bold}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px;justify-content:center}
+nav button{padding:10px 14px;border:0;border-radius:20px;background:#ddd;font-size:15px}
+nav button.on{background:#1b7a43;color:#fff}
+section{display:none;padding:12px;max-width:600px;margin:auto}
+section.on{display:block}
+input,select{width:100%;padding:12px;margin:5px 0;box-sizing:border-box;font-size:16px;border:1px solid #bbb;border-radius:8px}
+.add{width:100%;padding:13px;background:#1b7a43;color:#fff;border:0;border-radius:8px;font-size:16px}
+.card{background:#fff;padding:12px;margin:8px 0;border-radius:10px;box-shadow:0 1px 3px #ccc}
+.del{float:right;background:#e33;color:#fff;border:0;border-radius:6px;padding:5px 10px}
+</style>
+</head>
+<body>
+<header>🌾 Aadrika Agro Trading</header>
+<nav>
+<button class="on" onclick="tab(0,this)">স্টক</button>
+<button onclick="tab(1,this)">বিক্রি</button>
+<button onclick="tab(2,this)">বাকি</button>
+<button onclick="tab(3,this)">খরচ</button>
+<button onclick="tab(4,this)">হাজিরা</button>
+</nav>
+<section class="on">
+<input id="sName" placeholder="মালের নাম">
+<input id="sQty" type="number" placeholder="পরিমাণ (বস্তা/কেজি)">
+<button class="add" onclick="add('stock',{name:v('sName'),qty:v('sQty')})">স্টক যোগ করুন</button>
+<div id="list-stock"></div>
+</section>
+<section>
+<input id="bName" placeholder="ক্রেতার নাম">
+<input id="bItem" placeholder="মালের নাম">
+<input id="bAmt" type="number" placeholder="মোট টাকা">
+<input id="bPaid" type="number" placeholder="নগদ পেলেন">
+<button class="add" onclick="add('sales',{name:v('bName'),item:v('bItem'),amt:+v('bAmt'),paid:+v('bPaid'),date:today()})">বিক্রি যোগ করুন</button>
+<div id="list-sales"></div>
+</section>
+<section><div id="list-dues"></div></section>
+<section>
+<input id="eName" placeholder="খরচের বিবরণ">
+<input id="eAmt" type="number" placeholder="টাকা">
+<button class="add" onclick="add('expenses',{name:v('eName'),amt:+v('eAmt'),date:today()})">খরচ যোগ করুন</button>
+<div id="list-expenses"></div>
+</section>
+<section>
+<input id="aName" placeholder="কর্মচারীর নাম">
+<input id="aDate" type="date">
+<select id="aStatus"><option>উপস্থিত</option><option>অনুপস্থিত</option><option>অর্ধদিন</option></select>
+<button class="add" onclick="add('attendance',{name:v('aName'),date:v('aDate'),status:v('aStatus')})">হাজিরা দিন</button>
+<div id="summary"></div>
+<div id="list-attendance"></div>
+</section>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,addDoc,deleteDoc,doc,onSnapshot,query,orderBy} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyA_nB02bCGJaXYBkQ8KWB1DrkL7WsYQ8yA",authDomain:"aadrika-agro-trading-72ef5.firebaseapp.com",projectId:"aadrika-agro-trading-72ef5",storageBucket:"aadrika-agro-trading-72ef5.firebasestorage.app",messagingSenderId:"367806412040",appId:"1:367806412040:web:b3879d6e2b6be4138fe8bd"};
+const db=getFirestore(initializeApp(firebaseConfig));
+window.v=id=>document.getElementById(id).value;
+window.today=()=>new Date().toISOString().slice(0,10);
+document.getElementById('aDate').value=today();
+window.tab=(n,b)=>{document.querySelectorAll('section').forEach((s,i)=>s.classList.toggle('on',i==n));document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on')};
+window.add=async(c,d)=>{if(Object.values(d).some(x=>x===''||x===0&&c!='sales'))return alert('সব ঘর পূরণ করুন');await addDoc(collection(db,c),{...d,t:Date.now()});document.querySelectorAll('input').forEach(i=>{if(i.type!='date')i.value=''})};
+window.del=async(c,id)=>{if(confirm('মুছে ফেলবেন?'))await deleteDoc(doc(db,c,id))};
+function show(c,fn){
+ onSnapshot(query(collection(db,c),orderBy('t','desc')),snap=>{
+  let h='';snap.forEach(d=>h+=fn(d.data(),d.id));
+  document.getElementById('list-'+c).innerHTML=h||'<div class="card">কিছু নেই</div>';
+  if(c=='sales'){
+   let due='';snap.forEach(d=>{let x=d.data(),b=x.amt-x.paid;if(b>0)due+=`<div class="card"><b>${x.name}</b><br>${x.item} · বাকি <b>₹${b}</b><br><small>${x.date}</small></div>`});
+   document.getElementById('list-dues').innerHTML=due||'<div class="card">কারো বাকি নেই 🎉</div>';
+  }
+  if(c=='attendance'){
+   let m={};snap.forEach(d=>{let x=d.data();if(x.date.slice(0,7)==today().slice(0,7)&&x.status=='উপস্থিত')m[x.name]=(m[x.name]||0)+1});
+   document.getElementById('summary').innerHTML=Object.entries(m).map(([n,c])=>`<div class="card">📅 <b>${n}</b>: এই মাসে ${c} দিন উপস্থিত</div>`).join('');
+  }
+ });
+}
+show('stock',(x,id)=>`<div class="card"><button class="del" onclick="del('stock','${id}')">মুছুন</button><b>${x.name}</b><br>পরিমাণ: ${x.qty}</div>`);
+show('sales',(x,id)=>`<div class="card"><button class="del" onclick="del('sales','${id}')">মুছুন</button><b>${x.name}</b> · ${x.item}<br>মোট ₹${x.amt} · নগদ ₹${x.paid} · বাকি ₹${x.amt-x.paid}<br><small>${x.date}</small></div>`);
+show('expenses',(x,id)=>`<div class="card"><button class="del" onclick="del('expenses','${id}')">মুছুন</button><b>${x.name}</b> · ₹${x.amt}<br><small>${x.date}</small></div>`);
+show('attendance',(x,id)=>`<div class="card"><button class="del" onclick="del('attendance','${id}')">মুছুন</button><b>${x.name}</b> · ${x.status}<br><small>${x.date}</small></div>`);
+</script>
+</body>
+</html>
