@@ -297,7 +297,7 @@ function collectItems(){
   qty:+row.querySelector(".itemQty").value||0,
   rate:+row.querySelector(".itemRate").value||0,
   amount:(+row.querySelector(".itemQty").value||0)*(+row.querySelector(".itemRate").value||0)
- }));
+ })).filter(it=>it.paddy||it.qty||it.rate);
 }
 function calcItems(){
  let tq=0,ta=0;
@@ -426,7 +426,7 @@ function riceMillFieldHtml(){
 function billHtml(){
  return `<h3>🧾 Bill Items</h3>
  <div id="billItems">${itemRowHtml()}</div>
- <button type="button" class="green" onclick="addItemRow()">+ Add Item</button>
+ <button type="button" class="green" onclick="addItemRow()">+ Add Item (Party aro dhan dile)</button>
  <label>New Paddy Name (na thakle)</label>
  <input id="newPaddyName" placeholder="Enter new paddy name">
  <button type="button" class="gray" onclick="saveInlinePaddy()">Save New Paddy Name</button>
@@ -517,8 +517,8 @@ function showForm(type){
   <label>Note</label><textarea id="fNote" rows="2"></textarea>
   <button onclick="addEntry('${type}')">Save ${names[type]}</button>
  </div>
- <div class="section"><h3>${names[type]} List</h3>
- ${entryList(entries.filter(e=>e.type===type&&(!isLabourDriver()||e.by===myName())))}</div>`;
+ <div class="section"><h3>${names[type]} List (Last 50)</h3>
+ ${entryList(entries.filter(e=>e.type===type&&(!isLabourDriver()||e.by===myName())).slice(0,50))}</div>`;
  calcItems();
 }
 function addEntry(type){
@@ -536,8 +536,10 @@ function addEntry(type){
   if(!link)return showMsg("❌ "+label+" paoya gelo na",false);
  }
  const items=collectItems();
+ if(!items.length)
+  return showMsg("❌ Kompokkhe 1 ta item-e Paddy, Quantity, Rate dite hobe",false);
  if(items.some(it=>!it.paddy||!it.qty||!it.rate))
-  return showMsg("❌ Prottek item-e Paddy, Quantity, Rate dite hobe",false);
+  return showMsg("❌ Ekta item ordhek bhora ache. Paddy, Quantity, Rate sob din, noile faka kore din",false);
  const tq=items.reduce((s,it)=>s+it.qty,0);
  const ta=items.reduce((s,it)=>s+it.amount,0);
  const isBooking=type==="booking";
@@ -574,7 +576,7 @@ function showPayment(){
   <label>Note</label><textarea id="fNote" rows="2"></textarea>
   <button onclick="addSimpleEntry('payment')">Save Payment</button>
  </div>
- <div class="section"><h3>Payment List</h3>${entryList(entries.filter(e=>e.type==="payment"))}</div>`;
+ <div class="section"><h3>Payment List (Last 50)</h3>${entryList(entries.filter(e=>e.type==="payment").slice(0,50))}</div>`;
 }
 function showExpense(){
  content.innerHTML=`
@@ -591,7 +593,7 @@ function showExpense(){
   <label>Note</label><textarea id="fNote" rows="2"></textarea>
   <button onclick="addSimpleEntry('expense')">Save Expense</button>
  </div>
- <div class="section"><h3>Expense List</h3>${entryList(entries.filter(e=>e.type==="expense"))}</div>`;
+ <div class="section"><h3>Expense List (Last 50)</h3>${entryList(entries.filter(e=>e.type==="expense").slice(0,50))}</div>`;
 }
 function addSimpleEntry(type){
  if(!fDate.value||!fParty.value||fParty.value==="__new__")return showMsg("❌ Select Date and Party/Head",false);
@@ -700,6 +702,7 @@ function deleteMaster(kind,i){
  if(!confirm("Delete this?"))return;
  const [list,save]=masterLists[kind]();
  list.splice(i,1);save();openPage(currentPage);
+ showMsg("✅ Deleted");
 }
 function sumParty(p,type,from,to){
  return entries.filter(e=>e.party===p&&e.type===type&&
@@ -775,6 +778,7 @@ function deleteStatement(id){
  if(!confirm("Delete this statement request?"))return;
  statementRequests=statementRequests.filter(x=>x.id!==id);
  saveStatementRequests();openPage(currentPage);
+ showMsg("✅ Deleted");
 }
 function approve(id){
  if(!isAdmin())return;
@@ -957,7 +961,7 @@ function renderStatementFor(r){
  Purchase: ${money(sumParty(p,"purchase",from,to))}<br>
  Sell: ${money(sumParty(p,"sell",from,to))}<br>
  Payment: ${money(sumParty(p,"payment",from,to))}<br>
- <b>Balance: ${money(bal)}</b></div>`+entryList(list);
+ <b>Balance: ${money(bal)}</b></div>`+entryList(list.slice(0,50));
 }
 function renderPL(){
  const inRange=e=>e.date>=plFrom.value&&e.date<=plTo.value;
@@ -1010,7 +1014,8 @@ function itemHtml(e,approval){
 function deleteEntry(id){
  if(!isAdmin())return;
  if(!confirm("Delete this entry?"))return;
- entries=entries.filter(e=>e.id!==id);saveEntries();openPage(currentPage);
+ entries=entries.filter(e=>e.id!==id);
+ saveEntries();openPage(currentPage);
  showMsg("✅ Entry Deleted");
 }
 function backupHtml(){
@@ -1155,7 +1160,7 @@ function resetAllDefault(){
  });
  saveUsers();showMsg("✅ All Passwords Reset to Default");
 }
-// ===== Firebase Sync =====
+// ===== Firebase Sync (Fast + Delete Fix) =====
 firebase.initializeApp({
   apiKey: "AIzaSyA_nB02bCGJaXYBkQ8KWB1DrkL7WsYQ8yA",
   authDomain: "aadrika-agro-trading-72ef5.firebaseapp.com",
@@ -1165,7 +1170,7 @@ firebase.initializeApp({
   appId: "1:367806412040:web:b3879d6e2b6be4138fe8bd"
 });
 const dbDoc = firebase.firestore().collection("aadrika").doc("main");
-let lastSent = "", pushTimer = null, syncReady = false;
+let lastSent = "", syncReady = false, localVersion = 0;
 function hasData(d){
   return ((d.entries||[]).length + (d.parties||[]).length +
     (d.riceMills||[]).length + (d.beneficiaries||[]).length +
@@ -1175,12 +1180,10 @@ function hasData(d){
 }
 function pushData(){
   if(!syncReady) return;
-  clearTimeout(pushTimer);
-  pushTimer = setTimeout(()=>{
-    const data = {users, entries, parties, riceMills, beneficiaries, paddyNames, vehicles, statementRequests};
-    lastSent = JSON.stringify(data);
-    dbDoc.set(data).catch(e=>console.log("Sync error", e));
-  }, 800);
+  localVersion = Date.now();
+  const data = {users, entries, parties, riceMills, beneficiaries, paddyNames, vehicles, statementRequests, _v: localVersion};
+  lastSent = JSON.stringify(data);
+  dbDoc.set(data).catch(e=>console.log("Sync error", e));
 }
 const _saveAll = saveAll;
 saveUsers = saveEntries = saveParties = saveRiceMills = saveBeneficiaries = savePaddy = saveVehicles = saveStatementRequests =
@@ -1195,8 +1198,10 @@ dbDoc.onSnapshot(snap=>{
   }
   const d = snap.data();
   syncReady = true;
+  if(d._v && d._v < localVersion) return;
   if(JSON.stringify(d) === lastSent) return;
-  if(!hasData(d) && hasData(local)){ pushData(); return; }
+  if(d._v) localVersion = Math.max(localVersion, d._v);
+  if(!hasData(d) && hasData(local) && !d._v){ pushData(); return; }
   users = d.users || users;
   entries = d.entries || [];
   parties = d.parties || [];
