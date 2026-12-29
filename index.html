@@ -15,6 +15,7 @@ h1{color:#7c2d12;margin:10px 0 2px;font-size:25px}
 .sub{color:#ea580c;font-weight:bold;margin:0 0 15px}
 label{font-weight:bold;display:block;text-align:left;margin-top:12px;color:#7c2d12}
 input,select,textarea{width:100%;padding:12px;margin-top:5px;border:2px solid #fed7aa;border-radius:12px;font-size:16px;background:#fff7ed}
+input[readonly]{background:#ffedd5;font-weight:bold}
 input[type=checkbox]{width:auto;margin-right:8px;transform:scale(1.3)}
 .check{display:block;background:#fff7ed;border:2px solid #fed7aa;border-radius:12px;padding:11px;margin-top:8px;font-weight:bold}
 button{width:100%;padding:13px;margin-top:14px;border:0;border-radius:12px;background:linear-gradient(90deg,#ea580c,#f59e0b);color:#fff;font-size:16px;font-weight:bold;cursor:pointer}
@@ -38,11 +39,14 @@ button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
 .menu button:hover,.menu button.active{background:#ea580c}
 .main{flex:1;padding:18px;max-width:980px;margin:auto;width:100%}
 .card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.card{background:#fff;border:2px solid #fed7aa;border-top:6px solid #ea580c;padding:16px;border-radius:16px;text-align:center}
+.card{background:#fff;border:2px solid #fed7aa;border-top:6px solid #ea580c;padding:16px;border-radius:16px;text-align:center;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:.15s}
+.card:active{transform:scale(.96);background:#ffedd5}
 .card b{font-size:23px;color:#7c2d12}
 .section{background:#fff;border:2px solid #fed7aa;padding:18px;border-radius:18px;margin-top:16px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .item{background:#fff7ed;border:1px solid #fed7aa;border-left:6px solid #ea580c;padding:12px;border-radius:12px;margin-top:10px}
+.bill-item{background:#fff7ed;border:2px dashed #fdba74;padding:12px;border-radius:14px;margin-top:12px}
+.bill-total{background:#431407;color:#fff;padding:14px;border-radius:14px;margin-top:14px;font-size:17px;font-weight:bold;text-align:right}
 .badge{display:inline-block;padding:3px 9px;border-radius:20px;background:#ffedd5;color:#9a3412;font-size:12px;font-weight:bold}
 .table-wrap{overflow-x:auto;margin-top:14px}
 table{width:100%;border-collapse:collapse;min-width:640px;font-size:14px}
@@ -115,19 +119,36 @@ let users=JSON.parse(localStorage.getItem("aadrikaUsers"))||structuredClone(defa
 Object.keys(defaultUsers).forEach(k=>{if(users[k])users[k].role=defaultUsers[k].role;});
 let entries=JSON.parse(localStorage.getItem("aadrikaMenuEntries"))||[];
 let parties=JSON.parse(localStorage.getItem("aadrikaParties"))||[];
+let riceMills=JSON.parse(localStorage.getItem("aadrikaRiceMills"))||[];
 let beneficiaries=JSON.parse(localStorage.getItem("aadrikaBeneficiaries"))||[];
 let paddyNames=JSON.parse(localStorage.getItem("aadrikaPaddyNames"))||[];
 let vehicles=JSON.parse(localStorage.getItem("aadrikaVehicles"))||[];
-let currentUser=null,currentPage="dashboard";
+let statementRequests=JSON.parse(localStorage.getItem("aadrikaStatementRequests"))||[];
+let currentUser=null,currentPage="dashboard",salaryMonth="";
 const today=()=>new Date().toISOString().slice(0,10);
 const monthStart=()=>today().slice(0,8)+"01";
+const thisMonth=()=>today().slice(0,7);
+const thisYear=()=>today().slice(0,4);
 const tomorrow=()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toISOString().slice(0,10);};
 const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
 const num=n=>Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const myName=()=>users[currentUser].name;
 const myRole=()=>users[currentUser].role||"team";
-const isBoss=()=>myRole()==="admin"||myRole()==="manager";
+const isAdmin=()=>myRole()==="admin";
+const isLabourDriver=()=>myRole()==="labour"||myRole()==="driver";
+const approved=x=>!x.status||x.status==="Approved";
+const newStatus=()=>isAdmin()?"Approved":"Pending";
+function normalizeList(list){
+ return (list||[]).map(x=>typeof x==="string"?{name:x,status:"Approved",by:""}:x);
+}
+function normalizeAll(){
+ riceMills=normalizeList(riceMills);
+ beneficiaries=normalizeList(beneficiaries);
+ paddyNames=normalizeList(paddyNames);
+ vehicles=normalizeList(vehicles);
+}
+normalizeAll();
 const prefix={booking:"BK",purchase:"PU",sell:"SL",payment:"PY",expense:"EX"};
 function nextNo(type){
  const max=entries.filter(e=>e.type===type&&e.no)
@@ -155,16 +176,18 @@ function remainingQty(e){
 function saveUsers(){localStorage.setItem("aadrikaUsers",JSON.stringify(users));}
 function saveEntries(){localStorage.setItem("aadrikaMenuEntries",JSON.stringify(entries));}
 function saveParties(){localStorage.setItem("aadrikaParties",JSON.stringify(parties));}
+function saveRiceMills(){localStorage.setItem("aadrikaRiceMills",JSON.stringify(riceMills));}
 function saveBeneficiaries(){localStorage.setItem("aadrikaBeneficiaries",JSON.stringify(beneficiaries));}
 function savePaddy(){localStorage.setItem("aadrikaPaddyNames",JSON.stringify(paddyNames));}
 function saveVehicles(){localStorage.setItem("aadrikaVehicles",JSON.stringify(vehicles));}
-function saveAll(){saveUsers();saveEntries();saveParties();saveBeneficiaries();savePaddy();saveVehicles();}
+function saveStatementRequests(){localStorage.setItem("aadrikaStatementRequests",JSON.stringify(statementRequests));}
+function saveAll(){saveUsers();saveEntries();saveParties();saveRiceMills();saveBeneficiaries();savePaddy();saveVehicles();saveStatementRequests();}
 function showMsg(t,ok=true){appMsg.style.color=ok?"green":"red";appMsg.innerText=t;}
 function toggleMenu(){sidebar.classList.toggle("closed");}
 function buildLoginUsers(){
  const cur=loginUser.value;
  loginUser.innerHTML=Object.entries(users)
-  .map(([id,u])=>`<option value="${id}">${esc(u.name)}${u.role==="labour"?" (Labour)":""}</option>`).join("");
+  .map(([id,u])=>`<option value="${id}">${esc(u.name)}${u.role==="labour"?" (Labour)":u.role==="driver"?" (Driver)":""}</option>`).join("");
  if(users[cur])loginUser.value=cur;
 }
 function login(){
@@ -179,7 +202,7 @@ function login(){
  topUser.innerText=myName();
  if(window.innerWidth<=760)sidebar.classList.add("closed");
  buildMenu();
- openPage(myRole()==="labour"||myRole()==="driver"?"mywork":"dashboard");
+ openPage(isLabourDriver()?"mywork":"dashboard");
 }
 function logout(){
  currentUser=null;loginPass.value="";loginMsg.innerText="";buildLoginUsers();
@@ -188,14 +211,15 @@ function logout(){
 function buildMenu(){
  const role=myRole();
  menu.innerHTML=menus.filter(m=>{
+  if(isLabourDriver())return ["mywork","purchase","password"].includes(m[0]);
   if(m[0]==="admin")return role==="admin";
-  if(m[0]==="mywork")return role==="labour"||role==="driver";
-  if(role==="labour"||role==="driver")return m[0]==="password";
+  if(m[0]==="mywork")return false;
   return true;
  }).map(m=>`<button data-page="${m[0]}" onclick="openPage('${m[0]}')">${m[1]}</button>`).join("")
  +`<button onclick="logout()">🚪 Logout</button>`;
 }
 function openPage(page){
+ if(isLabourDriver()&&!["mywork","purchase","password"].includes(page))page="mywork";
  currentPage=page;appMsg.innerText="";
  if(window.innerWidth<=760)sidebar.classList.add("closed");
  document.querySelectorAll(".menu button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
@@ -204,21 +228,26 @@ function openPage(page){
    purchase:()=>showForm("purchase"),sell:()=>showForm("sell"),parties:showParties,
    payment:showPayment,expense:showExpense,approval:showApproval,daybook:showDayBook,
    statement:showStatement,password:showPassword,admin:showAdmin}[page])();
+ window.scrollTo(0,0);
 }
 function partyOptions(){
  return `<option value="">-- Select Party --</option>`+
-  parties.map(p=>`<option>${esc(p.name)}</option>`).join("")+
+  parties.filter(approved).map(p=>`<option>${esc(p.name)}</option>`).join("")+
   `<option value="__new__">+ Add New Party</option>`;
+}
+function riceMillOptions(){
+ return `<option value="">-- Select Rice Mill --</option>`+
+  riceMills.filter(approved).map(m=>`<option>${esc(m.name)}</option>`).join("")+
+  `<option value="__new__">+ Add New Rice Mill</option>`;
 }
 function beneficiaryOptions(){
  return `<option value="">-- Select Beneficiary --</option>`+
-  beneficiaries.map(b=>`<option>${esc(b)}</option>`).join("")+
+  beneficiaries.filter(approved).map(b=>`<option>${esc(b.name)}</option>`).join("")+
   `<option value="__new__">+ Add New Beneficiary</option>`;
 }
-function paddyOptions(){
+function paddyOptions(selected){
  return `<option value="">-- Select Paddy Name --</option>`+
-  paddyNames.map(p=>`<option>${esc(p)}</option>`).join("")+
-  `<option value="__new__">+ Add New Paddy Name</option>`;
+  paddyNames.filter(approved).map(p=>`<option ${p.name===selected?"selected":""}>${esc(p.name)}</option>`).join("");
 }
 function driverOptions(selected){
  return `<option value="">-- Select Driver --</option>`+
@@ -227,7 +256,7 @@ function driverOptions(selected){
 }
 function vehicleOptions(selected){
  return `<option value="">-- Select Vehicle --</option>`+
-  vehicles.map(v=>`<option ${v===selected?"selected":""}>${esc(v)}</option>`).join("")+
+  vehicles.filter(approved).map(v=>`<option ${v.name===selected?"selected":""}>${esc(v.name)}</option>`).join("")+
   `<option value="__new__">+ Add New Vehicle</option>`;
 }
 function linkOptions(type){
@@ -235,16 +264,62 @@ function linkOptions(type){
  const label=type==="purchase"?"Booking":"Purchase";
  const list=entries.filter(e=>e.type===parent&&e.status==="Approved");
  return `<option value="">-- Select ${label} No --</option>`+
-  list.map(e=>`<option value="${e.id}">${esc(e.no||"")} | ${esc(e.party)} | ${esc(e.details)} | Baki ${remainingQty(e)} Quintal</option>`).join("");
+  list.map(e=>`<option value="${e.id}">${esc(e.no||"")} | ${esc(e.party)} | Baki ${remainingQty(e)} Quintal | ${money(e.amount)}</option>`).join("");
 }
-function fillFromLink(sel){
+function itemRowHtml(it){
+ it=it||{};
+ return `<div class="bill-item">
+  <label>Paddy Name</label>
+  <select class="itemPaddy">${paddyOptions(it.paddy)}</select>
+  <div class="grid">
+   <div><label>Quantity (Quintal)</label>
+   <input type="number" step="0.01" min="0" class="itemQty" value="${it.qty||""}" oninput="calcItems()"></div>
+   <div><label>Rate per Quintal ₹</label>
+   <input type="number" step="0.01" min="0" class="itemRate" value="${it.rate||""}" oninput="calcItems()"></div>
+  </div>
+  <label>Amount ₹</label>
+  <input type="number" step="0.01" class="itemAmount" readonly value="${it.amount||""}">
+  <button type="button" class="small red" onclick="removeItemRow(this)">❌ Remove Item</button>
+ </div>`;
+}
+function addItemRow(it){
+ document.getElementById("billItems").insertAdjacentHTML("beforeend",itemRowHtml(it));
+ calcItems();
+}
+function removeItemRow(btn){
+ const rows=document.querySelectorAll(".bill-item");
+ if(rows.length<=1)return showMsg("❌ Kompokkhe 1 ta item thakte hobe",false);
+ btn.closest(".bill-item").remove();calcItems();
+}
+function collectItems(){
+ return [...document.querySelectorAll(".bill-item")].map(row=>({
+  paddy:row.querySelector(".itemPaddy").value,
+  qty:+row.querySelector(".itemQty").value||0,
+  rate:+row.querySelector(".itemRate").value||0,
+  amount:(+row.querySelector(".itemQty").value||0)*(+row.querySelector(".itemRate").value||0)
+ }));
+}
+function calcItems(){
+ let tq=0,ta=0;
+ document.querySelectorAll(".bill-item").forEach(row=>{
+  const q=+row.querySelector(".itemQty").value||0;
+  const r=+row.querySelector(".itemRate").value||0;
+  row.querySelector(".itemAmount").value=q&&r?(q*r).toFixed(2):"";
+  tq+=q;ta+=q*r;
+ });
+ const box=document.getElementById("billTotal");
+ if(box)box.innerHTML="Total Quantity: "+tq.toFixed(2)+" Quintal<br>Grand Total: "+money(ta);
+ return {tq,ta};
+}
+function fillFromLink(sel,type){
  const e=entries.find(x=>x.id===Number(sel.value));
- if(!e)return;
- if([...fParty.options].some(o=>o.value===e.party))fParty.value=e.party;
- if([...fPaddy.options].some(o=>o.value===e.details))fPaddy.value=e.details;
- if(!fQty.value)fQty.value=remainingQty(e)||"";
- if(!fRate.value&&e.rate)fRate.value=e.rate;
- calcAmount();
+ if(!e){if(type==="purchase")fParty.value="";return;}
+ if(type==="purchase")fParty.value=e.party;
+ const items=(e.items&&e.items.length)?e.items:
+  [{paddy:e.details,qty:remainingQty(e),rate:e.rate}];
+ billItems.innerHTML="";
+ items.forEach(it=>addItemRow(it));
+ calcItems();
 }
 function labourChecks(entry){
  const list=Object.values(users).filter(u=>u.role==="labour");
@@ -253,81 +328,172 @@ function labourChecks(entry){
   <input type="checkbox" class="tagLabour-${entry.id}" value="${esc(u.name)}"
   ${(entry.labours||[]).includes(u.name)?"checked":""}>${esc(u.name)}</label>`).join("");
 }
-function checkNewParty(sel){
- if(sel.value!=="__new__")return;
- const name=prompt("Enter New Party Name");
- if(name&&name.trim()){
-  if(!parties.some(p=>p.name.toLowerCase()===name.trim().toLowerCase())){
-   parties.push({name:name.trim(),phone:"",type:"Party"});saveParties();
-  }
-  sel.innerHTML=partyOptions();sel.value=name.trim();
- }else sel.value="";
+function toggleBox(sel,boxId){
+ const box=document.getElementById(boxId);
+ if(box)box.classList.toggle("hidden",sel.value!=="__new__");
 }
-function checkNewBeneficiary(sel){
- if(sel.value!=="__new__")return;
- const name=prompt("Enter New Beneficiary Name");
- if(name&&name.trim()){
-  if(!beneficiaries.some(b=>b.toLowerCase()===name.trim().toLowerCase())){
-   beneficiaries.push(name.trim());saveBeneficiaries();
-  }
-  sel.innerHTML=beneficiaryOptions();sel.value=name.trim();
- }else sel.value="";
-}
-function checkNewPaddy(sel){
- if(sel.value!=="__new__")return;
- const name=prompt("Enter New Paddy Name");
- if(name&&name.trim()){
-  if(!paddyNames.some(p=>p.toLowerCase()===name.trim().toLowerCase())){
-   paddyNames.push(name.trim());savePaddy();
-  }
-  sel.innerHTML=paddyOptions();sel.value=name.trim();
- }else sel.value="";
-}
+function checkNewParty(sel){toggleBox(sel,"newPartyBox");}
+function checkNewRiceMill(sel){toggleBox(sel,"newRiceMillBox");}
+function checkNewBeneficiary(sel){toggleBox(sel,"newBeneficiaryBox");}
 function checkNewVehicle(sel){
- if(sel.value!=="__new__")return;
- const name=prompt("Enter Vehicle Number");
- if(name&&name.trim()){
-  const v=name.trim().toUpperCase();
-  if(!vehicles.some(x=>x.toLowerCase()===v.toLowerCase())){
-   vehicles.push(v);saveVehicles();
-  }
-  sel.innerHTML=vehicleOptions(v);
- }else sel.value="";
+ const box=document.getElementById(sel.id.replace("tagVehicle-","newVehicleBox-"));
+ if(box)box.classList.toggle("hidden",sel.value!=="__new__");
+}
+function pendingMsg(label,name){
+ return "⏳ "+label+" pathano hoyeche. Admin Approval dile tobei select kora jabe: "+name;
+}
+function saveInlineParty(){
+ const name=newPartyName.value.trim();
+ if(!name)return showMsg("❌ Enter New Party Name",false);
+ if(parties.some(p=>p.name.toLowerCase()===name.toLowerCase()))
+  return showMsg("❌ This party already exists",false);
+ const status=newStatus();
+ parties.push({name,phone:"",type:"Party",status,by:myName()});
+ saveParties();
+ fParty.innerHTML=partyOptions();
+ newPartyBox.classList.add("hidden");newPartyName.value="";
+ if(status==="Approved"){fParty.value=name;showMsg("✅ Party Saved: "+name);}
+ else{fParty.value="";showMsg(pendingMsg("Party",name));}
+}
+function saveInlineRiceMill(){
+ const name=newRiceMillName.value.trim();
+ if(!name)return showMsg("❌ Enter New Rice Mill Name",false);
+ if(riceMills.some(m=>m.name.toLowerCase()===name.toLowerCase()))
+  return showMsg("❌ This rice mill already exists",false);
+ const status=newStatus();
+ riceMills.push({name,status,by:myName()});saveRiceMills();
+ fParty.innerHTML=riceMillOptions();
+ newRiceMillBox.classList.add("hidden");newRiceMillName.value="";
+ if(status==="Approved"){fParty.value=name;showMsg("✅ Rice Mill Saved: "+name);}
+ else{fParty.value="";showMsg(pendingMsg("Rice Mill",name));}
+}
+function saveInlineBeneficiary(){
+ const name=newBeneficiaryName.value.trim();
+ if(!name)return showMsg("❌ Enter New Beneficiary Name",false);
+ if(beneficiaries.some(b=>b.name.toLowerCase()===name.toLowerCase()))
+  return showMsg("❌ This beneficiary already exists",false);
+ const status=newStatus();
+ beneficiaries.push({name,status,by:myName()});saveBeneficiaries();
+ fBeneficiary.innerHTML=beneficiaryOptions();
+ newBeneficiaryBox.classList.add("hidden");newBeneficiaryName.value="";
+ if(status==="Approved"){fBeneficiary.value=name;showMsg("✅ Beneficiary Saved: "+name);}
+ else{fBeneficiary.value="";showMsg(pendingMsg("Beneficiary",name));}
+}
+function saveInlinePaddy(){
+ const name=newPaddyName.value.trim();
+ if(!name)return showMsg("❌ Enter New Paddy Name",false);
+ if(paddyNames.some(p=>p.name.toLowerCase()===name.toLowerCase()))
+  return showMsg("❌ This paddy name already exists",false);
+ const status=newStatus();
+ paddyNames.push({name,status,by:myName()});savePaddy();
+ document.querySelectorAll(".itemPaddy").forEach(sel=>{
+  const cur=sel.value;sel.innerHTML=paddyOptions(cur);
+ });
+ newPaddyName.value="";
+ showMsg(status==="Approved"?"✅ Paddy Name Saved: "+name:pendingMsg("Paddy Name",name));
+}
+function saveInlineVehicle(id){
+ const input=document.getElementById("newVehicleName-"+id);
+ const sel=document.getElementById("tagVehicle-"+id);
+ const v=input.value.trim().toUpperCase();
+ if(!v)return showMsg("❌ Enter Vehicle Number",false);
+ if(vehicles.some(x=>x.name.toLowerCase()===v.toLowerCase()))
+  return showMsg("❌ This vehicle already exists",false);
+ const status=newStatus();
+ vehicles.push({name:v,status,by:myName()});saveVehicles();
+ sel.innerHTML=vehicleOptions(status==="Approved"?v:"");
+ document.getElementById("newVehicleBox-"+id).classList.add("hidden");
+ showMsg(status==="Approved"?"✅ Vehicle Saved: "+v:pendingMsg("Vehicle",v));
+}
+function partyFieldHtml(){
+ return `<label>Select Party</label>
+ <select id="fParty" onchange="checkNewParty(this)">${partyOptions()}</select>
+ <div id="newPartyBox" class="hidden">
+  <label>New Party Name</label>
+  <input id="newPartyName" placeholder="Enter new party name">
+  <button type="button" class="green" onclick="saveInlineParty()">Save New Party</button>
+ </div>`;
+}
+function riceMillFieldHtml(){
+ return `<label>Select Rice Mill</label>
+ <select id="fParty" onchange="checkNewRiceMill(this)">${riceMillOptions()}</select>
+ <div id="newRiceMillBox" class="hidden">
+  <label>New Rice Mill Name</label>
+  <input id="newRiceMillName" placeholder="Enter new rice mill name">
+  <button type="button" class="green" onclick="saveInlineRiceMill()">Save New Rice Mill</button>
+ </div>`;
+}
+function billHtml(){
+ return `<h3>🧾 Bill Items</h3>
+ <div id="billItems">${itemRowHtml()}</div>
+ <button type="button" class="green" onclick="addItemRow()">+ Add Item</button>
+ <label>New Paddy Name (na thakle)</label>
+ <input id="newPaddyName" placeholder="Enter new paddy name">
+ <button type="button" class="gray" onclick="saveInlinePaddy()">Save New Paddy Name</button>
+ <div class="bill-total" id="billTotal">Total Quantity: 0.00 Quintal<br>Grand Total: ₹0</div>`;
+}
+function pendingTotal(){
+ return entries.filter(e=>e.status==="Pending").length+
+  parties.filter(p=>p.status==="Pending").length+
+  riceMills.filter(m=>m.status==="Pending").length+
+  beneficiaries.filter(b=>b.status==="Pending").length+
+  paddyNames.filter(p=>p.status==="Pending").length+
+  vehicles.filter(v=>v.status==="Pending").length+
+  statementRequests.filter(r=>r.status==="Pending").length;
 }
 function total(type){return entries.filter(e=>e.type===type).reduce((s,e)=>s+Number(e.amount||0),0);}
 function showDashboard(){
  content.innerHTML=`
  <div class="card-grid">
-  <div class="card">📅 Booking<br><b>${money(total("booking"))}</b></div>
-  <div class="card">🛒 Purchase<br><b>${money(total("purchase"))}</b></div>
-  <div class="card">💰 Sell<br><b>${money(total("sell"))}</b></div>
-  <div class="card">💳 Payment<br><b>${money(total("payment"))}</b></div>
-  <div class="card">🧾 Expense<br><b>${money(total("expense"))}</b></div>
-  <div class="card">✅ Pending Approval<br><b>${entries.filter(e=>e.status==="Pending").length}</b></div>
+  <div class="card" onclick="openPage('booking')">📅 Booking<br><b>${money(total("booking"))}</b></div>
+  <div class="card" onclick="openPage('purchase')">🛒 Purchase<br><b>${money(total("purchase"))}</b></div>
+  <div class="card" onclick="openPage('sell')">💰 Sell<br><b>${money(total("sell"))}</b></div>
+  <div class="card" onclick="openPage('payment')">💳 Payment<br><b>${money(total("payment"))}</b></div>
+  <div class="card" onclick="openPage('expense')">🧾 Expense<br><b>${money(total("expense"))}</b></div>
+  <div class="card" onclick="openPage('approval')">✅ Pending Approval<br><b>${pendingTotal()}</b></div>
  </div>
  <div class="section"><h3>Recent Entries</h3>${entryList(entries.slice(0,10))}</div>`;
 }
+function itemsHtml(e){
+ if(e.items&&e.items.length)
+  return e.items.map(it=>`${esc(it.paddy)}: ${it.qty} Quintal @ ${money(it.rate)} = <b>${money(it.amount)}</b><br>`).join("");
+ return e.details?`${esc(e.details)}${e.qty?` | Quantity: ${e.qty} Quintal`:""}${e.rate?` | Rate: ${money(e.rate)}/Quintal`:""}<br>`:"";
+}
+function myWage(e){
+ return myRole()==="labour"?Number(e.wage||0):Number(e.driverWage||0);
+}
 function showMyWork(){
  const role=myRole();
- const list=entries.filter(e=>e.type==="booking"&&e.status==="Approved"&&
+ if(!salaryMonth)salaryMonth=thisMonth();
+ const all=entries.filter(e=>e.type==="booking"&&e.status==="Approved"&&
   (role==="labour"?(e.labours||[]).includes(myName()):e.driver===myName()));
- const wage=list.reduce((s,e)=>s+Number(e.wage||0),0);
+ const list=all.filter(e=>(e.loadingDate||e.date||"").slice(0,7)===salaryMonth);
+ const workWage=list.reduce((s,e)=>s+myWage(e),0);
+ const monthly=Number(users[currentUser].salary||0);
  content.innerHTML=`
- <div class="card-grid">
-  <div class="card">🚛 Total Work<br><b>${list.length}</b></div>
-  ${role==="labour"?`<div class="card">💰 Total Wage<br><b>${money(wage)}</b></div>`:""}
+ <div class="section"><h3>💰 My Salary / Beton</h3>
+  <label>Select Month</label>
+  <input type="month" id="salaryMonthInput" value="${salaryMonth}"
+   onchange="salaryMonth=this.value;showMyWork()">
+  <div class="card-grid" style="margin-top:14px">
+   <div class="card">💵 Monthly Salary<br><b>${money(monthly)}</b></div>
+   <div class="card">🚛 Ei Maser Kajer Wage<br><b>${money(workWage)}</b></div>
+   <div class="card">✅ Mot Paona<br><b>${money(monthly+workWage)}</b></div>
+   <div class="card">📅 Ei Mase Kaj<br><b>${list.length}</b></div>
+  </div>
+  ${monthly?"":"<p>Monthly Salary ekhono Admin bosayni. Kajer Wage upore dekha jacche.</p>"}
  </div>
- <div class="section"><h3>${role==="labour"?"My Loading Work":"My Trips"}</h3>
+ <div class="section"><h3>${role==="labour"?"My Loading Work":"My Trips"} (${salaryMonth})</h3>
  ${list.length?list.map(e=>`<div class="item">
   <span class="badge">${esc(e.no||"")}</span> <span class="badge">Confirmed</span><br>
   <b>Loading Date: ${esc(e.loadingDate||e.date)}</b><br>
   Loading Place: <b>${esc(e.loadingPlace||"-")}</b><br>
   Party: ${esc(e.party)}<br>
-  Paddy: <b>${esc(e.details)}</b> | Quantity: <b>${e.qty} Quintal</b><br>
+  ${itemsHtml(e)}
   Vehicle: <b>${esc(e.vehicle||"-")}</b> | Driver: ${esc(e.driver||"-")}<br>
   Labour: ${esc((e.labours||[]).join(", ")||"-")}<br>
-  ${role==="labour"?`<b>Wage: ${money(e.wage)}</b>`:""}
- </div>`).join(""):"<p>No confirmed work yet.</p>"}
+  <b>Amar Wage: ${money(myWage(e))}</b>
+ </div>`).join(""):"<p>Ei mase kono confirmed work nei.</p>"}
  </div>`;
 }
 function showForm(type){
@@ -337,20 +503,14 @@ function showForm(type){
   <h3>${names[type]} Entry</h3>
   <label>Date</label><input type="date" id="fDate" value="${today()}">
   ${type==="purchase"?`<label>Booking No *</label>
-  <select id="fLink" onchange="fillFromLink(this)">${linkOptions(type)}</select>`:""}
+  <select id="fLink" onchange="fillFromLink(this,'purchase')">${linkOptions(type)}</select>
+  <label>Party Name</label>
+  <input id="fParty" readonly placeholder="Booking No select korlei party asbe">`:""}
   ${type==="sell"?`<label>Purchase No *</label>
-  <select id="fLink" onchange="fillFromLink(this)">${linkOptions(type)}</select>`:""}
-  <label>Select Party</label>
-  <select id="fParty" onchange="checkNewParty(this)">${partyOptions()}</select>
-  <label>Select Paddy Name</label>
-  <select id="fPaddy" onchange="checkNewPaddy(this)">${paddyOptions()}</select>
-  <div class="grid">
-   <div><label>Quantity (Quintal)</label>
-   <input type="number" step="0.01" id="fQty" min="0" oninput="calcAmount()"></div>
-   <div><label>Rate per Quintal ₹</label>
-   <input type="number" step="0.01" id="fRate" min="0" oninput="calcAmount()"></div>
-  </div>
-  <label>Total Amount ₹</label><input type="number" step="0.01" id="fAmount" min="0">
+  <select id="fLink" onchange="fillFromLink(this,'sell')">${linkOptions(type)}</select>
+  ${riceMillFieldHtml()}`:""}
+  ${type==="booking"?partyFieldHtml():""}
+  ${billHtml()}
   ${type==="booking"?`
   <label>Loading Date</label><input type="date" id="fLoadingDate" value="${tomorrow()}">
   <label>Loading Place</label><input id="fLoadingPlace" placeholder="Where to load">`:""}
@@ -358,15 +518,16 @@ function showForm(type){
   <button onclick="addEntry('${type}')">Save ${names[type]}</button>
  </div>
  <div class="section"><h3>${names[type]} List</h3>
- ${entryList(entries.filter(e=>e.type===type))}</div>`;
-}
-function calcAmount(){
- const q=+fQty.value||0,r=+fRate.value||0;
- if(q&&r)fAmount.value=(q*r).toFixed(2);
+ ${entryList(entries.filter(e=>e.type===type&&(!isLabourDriver()||e.by===myName())))}</div>`;
+ calcItems();
 }
 function addEntry(type){
- if(!fDate.value||!fParty.value||fParty.value==="__new__")return showMsg("❌ Select Date and Party",false);
- if(!fPaddy.value||fPaddy.value==="__new__")return showMsg("❌ Select Paddy Name",false);
+ if(isLabourDriver()&&type!=="purchase")
+  return showMsg("❌ Labour / Driver shudhu Purchase korte parbe",false);
+ if(!fDate.value||!fParty.value||fParty.value==="__new__")
+  return showMsg(type==="sell"?"❌ Select Date and Rice Mill":
+   type==="purchase"?"❌ Age Booking No select korun, party nije asbe":
+   "❌ Select Date and Party",false);
  let link=null;
  if(type==="purchase"||type==="sell"){
   const label=type==="purchase"?"Booking No":"Purchase No";
@@ -374,27 +535,37 @@ function addEntry(type){
   link=entries.find(e=>e.id===Number(fLink.value));
   if(!link)return showMsg("❌ "+label+" paoya gelo na",false);
  }
+ const items=collectItems();
+ if(items.some(it=>!it.paddy||!it.qty||!it.rate))
+  return showMsg("❌ Prottek item-e Paddy, Quantity, Rate dite hobe",false);
+ const tq=items.reduce((s,it)=>s+it.qty,0);
+ const ta=items.reduce((s,it)=>s+it.amount,0);
  const isBooking=type==="booking";
  const entry={id:Date.now(),no:nextNo(type),type,date:fDate.value,party:fParty.value,beneficiary:"",
-  details:fPaddy.value,qty:+fQty.value||0,rate:+fRate.value||0,
-  amount:+fAmount.value||0,note:fNote.value.trim(),by:myName(),
+  details:items.map(it=>it.paddy).join(", "),items,
+  qty:tq,rate:tq?Math.round(ta/tq*100)/100:0,amount:ta,
+  note:fNote.value.trim(),by:myName(),
   linkId:link?link.id:null,linkNo:link?link.no:"",
   loadingDate:isBooking?fLoadingDate.value:"",
   loadingPlace:isBooking?fLoadingPlace.value.trim():"",
-  vehicle:"",driver:"",labours:[],wage:0,
-  status:isBooking?"Pending":isBoss()?"Approved":"Pending"};
+  vehicle:"",driver:"",labours:[],wage:0,driverWage:0,
+  status:isBooking?"Pending":newStatus()};
  entries.unshift(entry);
  saveEntries();openPage(type);
- showMsg("✅ "+entry.no+" Saved"+(isBooking?" . Approval-e Tag kore Confirm korte hobe":""));
+ showMsg("✅ "+entry.no+" Saved | Grand Total "+money(ta)+(entry.status==="Pending"?" . Admin Approval baki ache":""));
 }
 function showPayment(){
  content.innerHTML=`
  <div class="section"><h3>Payment Entry</h3>
   <label>Date</label><input type="date" id="fDate" value="${today()}">
-  <label>Select Party</label>
-  <select id="fParty" onchange="checkNewParty(this)">${partyOptions()}</select>
+  ${partyFieldHtml()}
   <label>Select Beneficiary</label>
   <select id="fBeneficiary" onchange="checkNewBeneficiary(this)">${beneficiaryOptions()}</select>
+  <div id="newBeneficiaryBox" class="hidden">
+   <label>New Beneficiary Name</label>
+   <input id="newBeneficiaryName" placeholder="Enter new beneficiary name">
+   <button type="button" class="green" onclick="saveInlineBeneficiary()">Save New Beneficiary</button>
+  </div>
   <label>Payment Type</label>
   <select id="fDetails"><option>Received</option><option>Paid</option></select>
   <label>Payment Mode</label>
@@ -430,9 +601,10 @@ function addSimpleEntry(type){
   (document.getElementById("fMode")?" | "+fMode.value:"");
  const entry={id:Date.now(),no:nextNo(type),type,date:fDate.value,party:fParty.value,
   beneficiary:ben?ben.value:"",details,qty:0,rate:0,amount:+fAmount.value||0,
-  note:fNote.value.trim(),by:myName(),status:isBoss()?"Approved":"Pending"};
+  note:fNote.value.trim(),by:myName(),status:newStatus()};
  entries.unshift(entry);
- saveEntries();openPage(type);showMsg("✅ "+entry.no+" Saved");
+ saveEntries();openPage(type);
+ showMsg("✅ "+entry.no+" Saved"+(entry.status==="Pending"?" . Admin Approval baki ache":""));
 }
 function showParties(){
  content.innerHTML=`
@@ -440,77 +612,183 @@ function showParties(){
   <label>Party Name</label><input id="pName" placeholder="Enter party name">
   <label>Phone Number</label><input id="pPhone" placeholder="Enter phone number">
   <label>Party Type</label>
-  <select id="pType"><option>Farmer</option><option>Trader</option><option>Mill</option>
-  <option>Customer</option><option>Supplier</option><option>Other</option></select>
+  <select id="pType"><option>Farmer</option><option>Trader</option><option>Customer</option>
+  <option>Supplier</option><option>Other</option></select>
   <button onclick="addParty()">Save Party</button>
  </div>
  <div class="section"><h3>👥 Parties List</h3>
  ${parties.length?parties.map((p,i)=>`<div class="item"><b>${esc(p.name)}</b>
-  <span class="badge">${esc(p.type||"Party")}</span><br>
+  <span class="badge">${esc(p.type||"Party")}</span>
+  <span class="badge">${approved(p)?"Approved":"Pending Admin Approval"}</span><br>
   ${p.phone?"Phone: "+esc(p.phone)+"<br>":""}
+  ${p.by?"Added By: "+esc(p.by)+"<br>":""}
   Purchase: ${money(sumParty(p.name,"purchase"))} | Sell: ${money(sumParty(p.name,"sell"))} |
   Payment: ${money(sumParty(p.name,"payment"))}
-  ${isBoss()?`<br><button class="small red" onclick="deleteParty(${i})">Delete</button>`:""}
+  ${isAdmin()&&!approved(p)?`<br><button class="small green" onclick="approveMaster('party',${i})">✅ Approve Party</button>`:""}
+  ${isAdmin()?`<br><button class="small red" onclick="deleteMaster('party',${i})">Delete</button>`:""}
   </div>`).join(""):"<p>No party found. Add a party first.</p>"}
+ </div>
+ <div class="section"><h3>🏭 Rice Mills</h3>
+  <label>New Rice Mill Name</label>
+  <input id="newRiceMill" placeholder="Type rice mill name">
+  <button onclick="addRiceMill()">Save Rice Mill</button>
+  ${riceMills.length?riceMills.map((m,i)=>`<div class="item"><b>${esc(m.name)}</b>
+   <span class="badge">${approved(m)?"Approved":"Pending Admin Approval"}</span>
+   ${m.by?`<br>Added By: ${esc(m.by)}`:""}
+   <br>Sell: ${money(sumParty(m.name,"sell"))}
+   ${isAdmin()&&!approved(m)?`<br><button class="small green" onclick="approveMaster('riceMill',${i})">✅ Approve</button>`:""}
+   ${isAdmin()?`<br><button class="small red" onclick="deleteMaster('riceMill',${i})">Delete</button>`:""}
+   </div>`).join("")
+   :"<p>No rice mill yet.</p>"}
  </div>
  <div class="section"><h3>🌾 Paddy Names</h3>
   <label>New Paddy Name</label>
   <input id="newPaddy" placeholder="Type your paddy name">
   <button onclick="addPaddy()">Save Paddy Name</button>
-  ${paddyNames.length?paddyNames.map((p,i)=>`<div class="item"><b>${esc(p)}</b>
-   <br><button class="small red" onclick="deletePaddy(${i})">Delete</button></div>`).join("")
+  ${paddyNames.length?paddyNames.map((p,i)=>`<div class="item"><b>${esc(p.name)}</b>
+   <span class="badge">${approved(p)?"Approved":"Pending Admin Approval"}</span>
+   ${p.by?`<br>Added By: ${esc(p.by)}`:""}
+   ${isAdmin()&&!approved(p)?`<br><button class="small green" onclick="approveMaster('paddy',${i})">✅ Approve</button>`:""}
+   ${isAdmin()?`<br><button class="small red" onclick="deleteMaster('paddy',${i})">Delete</button>`:""}
+   </div>`).join("")
    :"<p>No paddy name yet. Add your own paddy names.</p>"}
  </div>`;
 }
+function addRiceMill(){
+ if(!newRiceMill.value.trim())return showMsg("❌ Enter Rice Mill Name",false);
+ if(riceMills.some(m=>m.name.toLowerCase()===newRiceMill.value.trim().toLowerCase()))
+  return showMsg("❌ This rice mill already exists",false);
+ const status=newStatus();
+ riceMills.push({name:newRiceMill.value.trim(),status,by:myName()});saveRiceMills();
+ openPage("parties");
+ showMsg(status==="Approved"?"✅ Rice Mill Saved":pendingMsg("Rice Mill",riceMills[riceMills.length-1].name));
+}
 function addPaddy(){
  if(!newPaddy.value.trim())return showMsg("❌ Enter Paddy Name",false);
- if(paddyNames.some(p=>p.toLowerCase()===newPaddy.value.trim().toLowerCase()))
+ if(paddyNames.some(p=>p.name.toLowerCase()===newPaddy.value.trim().toLowerCase()))
   return showMsg("❌ This paddy name already exists",false);
- paddyNames.push(newPaddy.value.trim());savePaddy();
- openPage("parties");showMsg("✅ Paddy Name Saved");
-}
-function deletePaddy(i){
- if(!confirm("Delete this paddy name?"))return;
- paddyNames.splice(i,1);savePaddy();openPage("parties");
+ const status=newStatus();
+ paddyNames.push({name:newPaddy.value.trim(),status,by:myName()});savePaddy();
+ openPage("parties");
+ showMsg(status==="Approved"?"✅ Paddy Name Saved":pendingMsg("Paddy Name",paddyNames[paddyNames.length-1].name));
 }
 function addParty(){
  if(!pName.value.trim())return showMsg("❌ Enter Party Name",false);
  if(parties.some(p=>p.name.toLowerCase()===pName.value.trim().toLowerCase()))
   return showMsg("❌ This party already exists",false);
- parties.push({name:pName.value.trim(),phone:pPhone.value.trim(),type:pType.value});
- saveParties();openPage("parties");showMsg("✅ Party Saved");
+ const status=newStatus();
+ parties.push({name:pName.value.trim(),phone:pPhone.value.trim(),type:pType.value,status,by:myName()});
+ saveParties();openPage("parties");
+ showMsg(status==="Approved"?"✅ Party Saved":pendingMsg("Party",parties[parties.length-1].name));
 }
-function deleteParty(i){
- if(!confirm("Delete this party?"))return;
- parties.splice(i,1);saveParties();openPage("parties");
+const masterLists={
+ party:()=>[parties,saveParties,"Party"],
+ riceMill:()=>[riceMills,saveRiceMills,"Rice Mill"],
+ paddy:()=>[paddyNames,savePaddy,"Paddy Name"],
+ beneficiary:()=>[beneficiaries,saveBeneficiaries,"Beneficiary"],
+ vehicle:()=>[vehicles,saveVehicles,"Vehicle"]
+};
+function approveMaster(kind,i){
+ if(!isAdmin())return;
+ const [list,save,label]=masterLists[kind]();
+ if(!list[i])return;
+ list[i].status="Approved";save();openPage(currentPage);
+ showMsg("✅ "+label+" Approved: "+list[i].name);
 }
-function sumParty(p,type){
- return entries.filter(e=>e.party===p&&e.type===type).reduce((s,e)=>s+Number(e.amount||0),0);
+function deleteMaster(kind,i){
+ if(!isAdmin())return;
+ if(!confirm("Delete this?"))return;
+ const [list,save]=masterLists[kind]();
+ list.splice(i,1);save();openPage(currentPage);
+}
+function sumParty(p,type,from,to){
+ return entries.filter(e=>e.party===p&&e.type===type&&
+  (!from||e.date>=from)&&(!to||e.date<=to))
+  .reduce((s,e)=>s+Number(e.amount||0),0);
 }
 function tagHtml(e){
  return `<label>Tag Vehicle</label>
  <select id="tagVehicle-${e.id}" onchange="checkNewVehicle(this)">${vehicleOptions(e.vehicle)}</select>
+ <div id="newVehicleBox-${e.id}" class="hidden">
+  <label>New Vehicle Number</label>
+  <input id="newVehicleName-${e.id}" placeholder="Enter vehicle number">
+  <button type="button" class="green" onclick="saveInlineVehicle(${e.id})">Save New Vehicle</button>
+ </div>
  <label>Tag Driver</label>
  <select id="tagDriver-${e.id}">${driverOptions(e.driver)}</select>
+ <label>Driver Wage ₹</label>
+ <input type="number" id="tagDriverWage-${e.id}" min="0" value="${e.driverWage||""}">
  <label>Tag Labour</label>${labourChecks(e)}
  <label>Labour Wage ₹</label>
  <input type="number" id="tagWage-${e.id}" min="0" value="${e.wage||""}">`;
 }
+function pendingMasterHtml(kind,list,label){
+ const pending=list.map((x,i)=>({...x,i})).filter(x=>x.status==="Pending");
+ return `<div class="section"><h3>${label} Pending Admin Approval</h3>
+ ${pending.length?pending.map(x=>`<div class="item">
+  <span class="badge">${label}</span> <span class="badge">Pending</span><br>
+  <b>${esc(x.name)}</b>${x.type?" | "+esc(x.type):""}<br>
+  ${x.phone?"Phone: "+esc(x.phone)+"<br>":""}
+  Added By: ${esc(x.by||"-")}<br>
+  ${isAdmin()?`<button class="small green" onclick="approveMaster('${kind}',${x.i})">✅ Approve</button>
+  <button class="small red" onclick="deleteMaster('${kind}',${x.i})">Delete</button>`:""}
+ </div>`).join(""):"<p>No pending "+label.toLowerCase()+".</p>"}</div>`;
+}
+function periodLabel(r){
+ if(r.periodType==="month")return "Month: "+r.month;
+ if(r.periodType==="year")return "Year: "+r.year;
+ return "Date: "+r.from+" to "+r.to;
+}
+function statementRequestHtml(){
+ const pending=statementRequests.filter(r=>r.status==="Pending");
+ return `<div class="section"><h3>📊 Statement Request Pending Admin Approval</h3>
+ ${pending.length?pending.map(r=>`<div class="item">
+  <span class="badge">Statement</span> <span class="badge">Pending</span><br>
+  <b>${esc(r.party)}</b><br>
+  ${esc(periodLabel(r))}<br>
+  Requested By: ${esc(r.by)} | ${esc(r.requestDate)}<br>
+  ${isAdmin()?`<button class="small green" onclick="approveStatement(${r.id})">✅ Approve Statement</button>
+  <button class="small red" onclick="deleteStatement(${r.id})">Delete</button>`:""}
+ </div>`).join(""):"<p>No pending statement request.</p>"}</div>`;
+}
 function showApproval(){
  const pending=entries.filter(e=>e.status==="Pending");
- content.innerHTML=`<div class="section"><h3>✅ Pending Approval / Booking Confirmation</h3>
+ content.innerHTML=
+ pendingMasterHtml("party",parties,"👥 Party")+
+ pendingMasterHtml("riceMill",riceMills,"🏭 Rice Mill")+
+ pendingMasterHtml("paddy",paddyNames,"🌾 Paddy Name")+
+ pendingMasterHtml("beneficiary",beneficiaries,"💳 Beneficiary")+
+ pendingMasterHtml("vehicle",vehicles,"🚛 Vehicle")+
+ statementRequestHtml()+
+ `<div class="section"><h3>✅ Pending Entry / Booking Confirmation</h3>
+ ${isAdmin()?"":"<p>Shudhu Admin approve korte parbe.</p>"}
  ${pending.length?pending.map(e=>itemHtml(e,true)).join(""):"<p>No pending approval.</p>"}</div>`;
 }
+function approveStatement(id){
+ if(!isAdmin())return;
+ const r=statementRequests.find(x=>x.id===id);if(!r)return;
+ r.status="Approved";saveStatementRequests();openPage("approval");
+ showMsg("✅ Statement Approved: "+r.party+" ("+periodLabel(r)+")");
+}
+function deleteStatement(id){
+ if(!isAdmin())return;
+ if(!confirm("Delete this statement request?"))return;
+ statementRequests=statementRequests.filter(x=>x.id!==id);
+ saveStatementRequests();openPage(currentPage);
+}
 function approve(id){
+ if(!isAdmin())return;
  const e=entries.find(x=>x.id===id);if(!e)return;
  if(e.type==="booking"){
   const v=document.getElementById("tagVehicle-"+id);
   const d=document.getElementById("tagDriver-"+id);
   const w=document.getElementById("tagWage-"+id);
+  const dw=document.getElementById("tagDriverWage-"+id);
   e.vehicle=v&&v.value!=="__new__"?v.value:"";
   e.driver=d?d.value:"";
   e.labours=[...document.querySelectorAll(".tagLabour-"+id+":checked")].map(c=>c.value);
   e.wage=w?+w.value||0:0;
+  e.driverWage=dw?+dw.value||0:0;
  }
  e.status="Approved";
  saveEntries();openPage("approval");showMsg("✅ "+(e.no||"")+" Confirmed");
@@ -548,12 +826,11 @@ function renderDayBook(){
   if(isDebit(e))dr+=amt;else cr+=amt;
   return `<tr>
    <td>${esc(e.date)}</td>
-   <td><b>${esc(e.party)}</b>
+   <td><b>${esc(e.party)}</b>${e.type==="sell"?" (Rice Mill)":""}
     ${e.linkNo?`<br>${e.type==="purchase"?"Booking No":"Purchase No"}: ${esc(e.linkNo)}`:""}
     ${e.beneficiary?`<br>Beneficiary: ${esc(e.beneficiary)}`:""}
-    ${e.details?`<br>${esc(e.details)}`:""}
-    ${e.qty?`<br>${e.qty} Quintal @ ${money(e.rate)}`:""}
-    ${e.note?`<br><i>${esc(e.note)}</i>`:""}</td>
+    <br>${itemsHtml(e)}
+    ${e.note?`<i>${esc(e.note)}</i>`:""}</td>
    <td>${vchType(e)}</td>
    <td>${esc(e.no||i+1)}</td>
    <td class="num">${isDebit(e)?num(amt):""}</td>
@@ -574,15 +851,50 @@ function renderDayBook(){
  </table></div>`;
 }
 function showStatement(){
+ const mine=isAdmin()?statementRequests:
+  statementRequests.filter(r=>r.by===myName());
  content.innerHTML=`<div class="section">
  <h3 style="text-align:center;margin:0">Aadrika Agro Trading</h3>
  <h4 style="text-align:center;margin:4px 0">Statement</h4>
- <label>Select Party</label>
- <select id="stParty" onchange="renderStatement()">
- <option value="">-- Select Party --</option>
- ${parties.map(p=>`<option>${esc(p.name)}</option>`).join("")}
- </select><div id="stList"></div>
+ <label>Select Party / Rice Mill</label>
+ <select id="stParty">
+ <option value="">-- Select Party / Rice Mill --</option>
+ ${parties.filter(approved).map(p=>`<option>${esc(p.name)}</option>`).join("")}
+ ${riceMills.filter(approved).map(m=>`<option>${esc(m.name)}</option>`).join("")}
+ </select>
+ <label>Kotodiner Statement Chai?</label>
+ <select id="stPeriod" onchange="togglePeriod()">
+  <option value="date">Date (From - To)</option>
+  <option value="month">Month</option>
+  <option value="year">Year</option>
+ </select>
+ <div id="periodDate">
+  <div class="grid">
+   <div><label>Date From</label><input type="date" id="stFrom" value="${monthStart()}"></div>
+   <div><label>Date To</label><input type="date" id="stTo" value="${today()}"></div>
+  </div>
+ </div>
+ <div id="periodMonth" class="hidden">
+  <label>Select Month</label><input type="month" id="stMonth" value="${thisMonth()}">
+ </div>
+ <div id="periodYear" class="hidden">
+  <label>Select Year</label><input type="number" id="stYear" min="2000" max="2100" value="${thisYear()}">
+ </div>
+ <button onclick="requestStatement()">${isAdmin()?"📊 Show Statement":"📩 Send Request to Admin"}</button>
+ <div id="stList"></div>
  <button class="gray" onclick="window.print()">🖨️ Print</button></div>
+ <div class="section"><h3>📩 ${isAdmin()?"All":"My"} Statement Requests</h3>
+ ${mine.length?mine.map(r=>`<div class="item">
+  <span class="badge">${esc(r.status)}</span><br>
+  <b>${esc(r.party)}</b><br>
+  ${esc(periodLabel(r))}<br>
+  Requested By: ${esc(r.by)} | ${esc(r.requestDate)}<br>
+  ${r.status==="Approved"?`<button class="small green" onclick="viewStatement(${r.id})">📊 View Statement</button>`:
+   "<b>Admin Approval baki ache</b>"}
+  ${isAdmin()&&r.status==="Pending"?`<button class="small green" onclick="approveStatement(${r.id})">✅ Approve</button>`:""}
+  ${isAdmin()?`<button class="small red" onclick="deleteStatement(${r.id})">Delete</button>`:""}
+ </div>`).join(""):"<p>No statement request yet.</p>"}
+ </div>
  <div class="section">
  <h3 style="text-align:center;margin:0">Aadrika Agro Trading</h3>
  <h4 style="text-align:center;margin:4px 0">Profit & Loss A/c</h4>
@@ -596,13 +908,64 @@ function showStatement(){
  <button class="gray" onclick="window.print()">🖨️ Print</button></div>`;
  renderPL();
 }
+function togglePeriod(){
+ periodDate.classList.toggle("hidden",stPeriod.value!=="date");
+ periodMonth.classList.toggle("hidden",stPeriod.value!=="month");
+ periodYear.classList.toggle("hidden",stPeriod.value!=="year");
+}
+function periodRange(r){
+ if(r.periodType==="month"){
+  const [y,m]=r.month.split("-").map(Number);
+  const last=new Date(y,m,0).getDate();
+  return [r.month+"-01",r.month+"-"+String(last).padStart(2,"0")];
+ }
+ if(r.periodType==="year")return [r.year+"-01-01",r.year+"-12-31"];
+ return [r.from,r.to];
+}
+function requestStatement(){
+ if(!stParty.value)return showMsg("❌ Select Party / Rice Mill",false);
+ const r={id:Date.now(),party:stParty.value,periodType:stPeriod.value,
+  from:stFrom.value,to:stTo.value,month:stMonth.value,year:stYear.value,
+  by:myName(),requestDate:today(),status:isAdmin()?"Approved":"Pending"};
+ if(r.periodType==="date"&&(!r.from||!r.to||r.from>r.to))
+  return showMsg("❌ Date From / Date To thik korun",false);
+ if(r.periodType==="month"&&!r.month)return showMsg("❌ Select Month",false);
+ if(r.periodType==="year"&&!r.year)return showMsg("❌ Select Year",false);
+ if(isAdmin()){renderStatementFor(r);return;}
+ statementRequests.unshift(r);saveStatementRequests();
+ openPage("statement");
+ showMsg("⏳ Statement Request Admin-ke pathano hoyeche. Approval dile View Statement asbe");
+}
+function viewStatement(id){
+ const r=statementRequests.find(x=>x.id===id);
+ if(!r||r.status!=="Approved")return showMsg("❌ Admin Approval baki ache",false);
+ renderStatementFor(r);
+ document.getElementById("stList").scrollIntoView({behavior:"smooth"});
+}
+function renderStatementFor(r){
+ const [from,to]=periodRange(r);
+ const p=r.party;
+ const bal=sumParty(p,"sell",from,to)+sumParty(p,"booking",from,to)
+  -sumParty(p,"purchase",from,to)-sumParty(p,"payment",from,to);
+ const list=entries.filter(e=>e.party===p&&e.date>=from&&e.date<=to);
+ stList.innerHTML=`<div class="item">
+ <h3 style="text-align:center;margin:0">Aadrika Agro Trading</h3>
+ <p style="text-align:center;margin:4px 0"><b>Statement</b><br>
+ ${esc(periodLabel(r))}<br>${from} to ${to}</p>
+ <b>${esc(p)}</b><br>
+ Booking: ${money(sumParty(p,"booking",from,to))}<br>
+ Purchase: ${money(sumParty(p,"purchase",from,to))}<br>
+ Sell: ${money(sumParty(p,"sell",from,to))}<br>
+ Payment: ${money(sumParty(p,"payment",from,to))}<br>
+ <b>Balance: ${money(bal)}</b></div>`+entryList(list);
+}
 function renderPL(){
  const inRange=e=>e.date>=plFrom.value&&e.date<=plTo.value;
  const sum=type=>entries.filter(e=>e.type===type&&inRange(e))
   .reduce((s,e)=>s+Number(e.amount||0),0);
  const sales=sum("sell"),purchase=sum("purchase"),expense=sum("expense");
  const wage=entries.filter(e=>e.type==="booking"&&e.status==="Approved"&&inRange(e))
-  .reduce((s,e)=>s+Number(e.wage||0),0);
+  .reduce((s,e)=>s+Number(e.wage||0)+Number(e.driverWage||0),0);
  const gross=sales-purchase;
  const net=gross-expense-wage;
  plList.innerHTML=`<div class="table-wrap"><table class="pl">
@@ -613,21 +976,13 @@ function renderPL(){
    <tr><td><b>Gross Profit</b></td>
     <td class="num"><b class="${gross>=0?"profit":"loss"}">${num(gross)}</b></td></tr>
    <tr><td>Less: Indirect Expenses</td><td class="num">${num(expense)}</td></tr>
-   <tr><td>Less: Labour Wage</td><td class="num">${num(wage)}</td></tr>
+   <tr><td>Less: Labour + Driver Wage</td><td class="num">${num(wage)}</td></tr>
   </tbody>
   <tfoot><tr>
    <td>${net>=0?"Net Profit":"Net Loss"}</td>
    <td class="num ${net>=0?"profit":"loss"}">${num(Math.abs(net))}</td>
   </tr></tfoot>
  </table></div>`;
-}
-function renderStatement(){
- const p=stParty.value;if(!p){stList.innerHTML="";return;}
- const bal=sumParty(p,"sell")+sumParty(p,"booking")-sumParty(p,"purchase")-sumParty(p,"payment");
- stList.innerHTML=`<div class="item"><b>${esc(p)}</b><br>
- Booking: ${money(sumParty(p,"booking"))}<br>Purchase: ${money(sumParty(p,"purchase"))}<br>
- Sell: ${money(sumParty(p,"sell"))}<br>Payment: ${money(sumParty(p,"payment"))}<br>
- <b>Balance: ${money(bal)}</b></div>`+entryList(entries.filter(e=>e.party===p));
 }
 function entryList(list){
  return list.length?list.map(e=>itemHtml(e,false)).join(""):"<p>No entry found.</p>";
@@ -636,23 +991,24 @@ function itemHtml(e,approval){
  const status=e.type==="booking"&&e.status==="Approved"?"Confirmed":e.status;
  return `<div class="item">
  <span class="badge">${esc(e.no||"")}</span> <span class="badge">${esc(e.type)}</span> <span class="badge">${esc(status)}</span><br>
- <b>${esc(e.party)}</b> | ${esc(e.date)}<br>
+ <b>${esc(e.party)}</b>${e.type==="sell"?" (Rice Mill)":""} | ${esc(e.date)}<br>
  ${e.linkNo?`${e.type==="purchase"?"Booking No":"Purchase No"}: <b>${esc(e.linkNo)}</b><br>`:""}
  ${e.beneficiary?`Beneficiary: <b>${esc(e.beneficiary)}</b><br>`:""}
- ${esc(e.details)}${e.qty?` | Quantity: ${e.qty} Quintal`:""}${e.rate?` | Rate: ${money(e.rate)}/Quintal`:""}<br>
- ${(e.type==="booking"||e.type==="purchase")&&e.qty?`Baki: <b>${remainingQty(e)} Quintal</b><br>`:""}
+ ${itemsHtml(e)}
+ ${(e.type==="booking"||e.type==="purchase")&&e.qty?`Total Quantity: ${e.qty} Quintal | Baki: <b>${remainingQty(e)} Quintal</b><br>`:""}
  ${e.type==="booking"?`Loading: ${esc(e.loadingDate||"-")} | ${esc(e.loadingPlace||"-")}<br>
- Vehicle: ${esc(e.vehicle||"-")} | Driver: ${esc(e.driver||"-")}<br>
- Labour: ${esc((e.labours||[]).join(", ")||"-")} | Wage: ${money(e.wage)}<br>`:""}
- <b>Amount: ${money(e.amount)}</b> | Entry By: ${esc(e.by)}
+ Vehicle: ${esc(e.vehicle||"-")} | Driver: ${esc(e.driver||"-")} | Driver Wage: ${money(e.driverWage)}<br>
+ Labour: ${esc((e.labours||[]).join(", ")||"-")} | Labour Wage: ${money(e.wage)}<br>`:""}
+ <b>Grand Total: ${money(e.amount)}</b> | Entry By: ${esc(e.by)}
  ${e.note?`<br>Note: ${esc(e.note)}`:""}
- ${approval&&isBoss()&&e.type==="booking"?tagHtml(e):""}
- ${approval&&isBoss()?
+ ${approval&&isAdmin()&&e.type==="booking"?tagHtml(e):""}
+ ${approval&&isAdmin()?
   `<br><button class="small green" onclick="approve(${e.id})">✅ ${e.type==="booking"?"Tag Kore Confirm Booking":"Approve"}</button>`:""}
- ${isBoss()?`<button class="small red" onclick="deleteEntry(${e.id})">Delete</button>`:""}
+ ${isAdmin()?`<button class="small red" onclick="deleteEntry(${e.id})">Delete</button>`:""}
  </div>`;
 }
 function deleteEntry(id){
+ if(!isAdmin())return;
  if(!confirm("Delete this entry?"))return;
  entries=entries.filter(e=>e.id!==id);saveEntries();openPage(currentPage);
  showMsg("✅ Entry Deleted");
@@ -668,7 +1024,7 @@ function backupHtml(){
 }
 function downloadBackup(){
  const data={app:"AADRIKA",date:new Date().toISOString(),
-  users,entries,parties,beneficiaries,paddyNames,vehicles};
+  users,entries,parties,riceMills,beneficiaries,paddyNames,vehicles,statementRequests};
  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
  const a=document.createElement("a");
  a.href=URL.createObjectURL(blob);
@@ -688,10 +1044,12 @@ function restoreBackup(){
    users=data.users||users;
    entries=data.entries||[];
    parties=data.parties||[];
+   riceMills=data.riceMills||[];
    beneficiaries=data.beneficiaries||[];
    paddyNames=data.paddyNames||[];
    vehicles=data.vehicles||[];
-   ensureNumbers();
+   statementRequests=data.statementRequests||[];
+   normalizeAll();ensureNumbers();
    saveAll();buildLoginUsers();openPage("dashboard");
    showMsg("✅ Backup Restored");
   }catch(e){showMsg("❌ Wrong Backup File",false);}
@@ -711,8 +1069,9 @@ function changeOwnPassword(){
  oldPass.value=newPass.value="";showMsg("✅ Password Changed");
 }
 function showAdmin(){
- if(myRole()!=="admin")return;
+ if(!isAdmin())return;
  const labours=Object.entries(users).filter(([id,u])=>u.role==="labour");
+ const salaryUsers=Object.entries(users).filter(([id,u])=>u.role==="labour"||u.role==="driver");
  content.innerHTML=`<div class="section"><h3>👑 Admin Panel</h3>
  <p>If anyone forgets the password, set a new password from here.</p>
  <label>Select User</label>
@@ -723,33 +1082,50 @@ function showAdmin(){
  <label>New Password</label><input id="resetPass" placeholder="Enter new password">
  <button onclick="adminResetPassword()">Set Password</button>
  <button class="gray" onclick="resetAllDefault()">Reset All Passwords to Default</button></div>
+ <div class="section"><h3>💰 Labour / Driver Monthly Salary</h3>
+ ${salaryUsers.length?salaryUsers.map(([id,u])=>`<div class="item">
+  <b>${esc(u.name)}</b> <span class="badge">${esc(u.role)}</span>
+  <label>Monthly Salary ₹</label>
+  <input type="number" id="salary-${id}" min="0" value="${u.salary||""}" placeholder="Enter monthly salary">
+  <button class="small green" onclick="saveSalary('${id}')">Save Salary</button>
+ </div>`).join(""):"<p>No labour/driver yet.</p>"}
+ </div>
  <div class="section"><h3>🧑‍🌾 Labour Portal Login</h3>
  <label>Labour Name</label><input id="labourName" placeholder="Enter labour name">
  <label>Labour Password</label><input id="labourPass" placeholder="Enter labour password">
+ <label>Labour Monthly Salary ₹</label><input type="number" id="labourSalary" min="0" placeholder="Enter monthly salary">
  <button onclick="addLabour()">Save Labour</button>
  ${labours.length?labours.map(([id,u])=>`<div class="item"><b>${esc(u.name)}</b>
+  <br>Monthly Salary: ${money(u.salary)}
   <br><button class="small red" onclick="deleteLabour('${id}')">Delete</button></div>`).join("")
   :"<p>No labour yet.</p>"}
  </div>
  <div class="section"><h3>🚛 Vehicle Tag List</h3>
  <label>Vehicle Number</label><input id="vehicleName" placeholder="Enter vehicle number">
  <button onclick="addVehicle()">Save Vehicle</button>
- ${vehicles.length?vehicles.map((v,i)=>`<div class="item"><b>${esc(v)}</b>
-  <br><button class="small red" onclick="deleteVehicle(${i})">Delete</button></div>`).join("")
+ ${vehicles.length?vehicles.map((v,i)=>`<div class="item"><b>${esc(v.name)}</b>
+  <span class="badge">${approved(v)?"Approved":"Pending"}</span>
+  ${v.by?`<br>Added By: ${esc(v.by)}`:""}
+  ${!approved(v)?`<br><button class="small green" onclick="approveMaster('vehicle',${i})">✅ Approve</button>`:""}
+  <br><button class="small red" onclick="deleteMaster('vehicle',${i})">Delete</button></div>`).join("")
   :"<p>No vehicle yet.</p>"}
  </div>`+backupHtml();
+}
+function saveSalary(id){
+ if(!isAdmin()||!users[id])return;
+ const input=document.getElementById("salary-"+id);
+ users[id].salary=+input.value||0;
+ saveUsers();openPage("admin");
+ showMsg("✅ Salary Saved: "+users[id].name+" = "+money(users[id].salary));
 }
 function addVehicle(){
  if(!vehicleName.value.trim())return showMsg("❌ Enter Vehicle Number",false);
  const v=vehicleName.value.trim().toUpperCase();
- if(vehicles.some(x=>x.toLowerCase()===v.toLowerCase()))
+ if(vehicles.some(x=>x.name.toLowerCase()===v.toLowerCase()))
   return showMsg("❌ This vehicle already exists",false);
- vehicles.push(v);saveVehicles();openPage("admin");
+ vehicles.push({name:v,status:newStatus(),by:myName()});
+ saveVehicles();openPage("admin");
  showMsg("✅ Vehicle Saved: "+v);
-}
-function deleteVehicle(i){
- if(!confirm("Delete this vehicle?"))return;
- vehicles.splice(i,1);saveVehicles();openPage("admin");
 }
 function addLabour(){
  if(!labourName.value.trim())return showMsg("❌ Enter Labour Name",false);
@@ -757,7 +1133,8 @@ function addLabour(){
  if(Object.values(users).some(u=>u.name.toLowerCase()===labourName.value.trim().toLowerCase()))
   return showMsg("❌ This name already exists",false);
  const id="labour_"+Date.now();
- users[id]={name:labourName.value.trim(),password:labourPass.value.trim(),role:"labour"};
+ users[id]={name:labourName.value.trim(),password:labourPass.value.trim(),role:"labour",
+  salary:+labourSalary.value||0};
  saveUsers();buildLoginUsers();openPage("admin");
  showMsg("✅ Labour Saved: "+users[id].name);
 }
@@ -791,25 +1168,26 @@ const dbDoc = firebase.firestore().collection("aadrika").doc("main");
 let lastSent = "", pushTimer = null, syncReady = false;
 function hasData(d){
   return ((d.entries||[]).length + (d.parties||[]).length +
-    (d.beneficiaries||[]).length + (d.paddyNames||[]).length +
-    (d.vehicles||[]).length +
+    (d.riceMills||[]).length + (d.beneficiaries||[]).length +
+    (d.paddyNames||[]).length + (d.vehicles||[]).length +
+    (d.statementRequests||[]).length +
     Object.values(d.users||{}).filter(u=>u.role==="labour").length) > 0;
 }
 function pushData(){
   if(!syncReady) return;
   clearTimeout(pushTimer);
   pushTimer = setTimeout(()=>{
-    const data = {users, entries, parties, beneficiaries, paddyNames, vehicles};
+    const data = {users, entries, parties, riceMills, beneficiaries, paddyNames, vehicles, statementRequests};
     lastSent = JSON.stringify(data);
     dbDoc.set(data).catch(e=>console.log("Sync error", e));
   }, 800);
 }
 const _saveAll = saveAll;
-saveUsers = saveEntries = saveParties = saveBeneficiaries = savePaddy = saveVehicles =
+saveUsers = saveEntries = saveParties = saveRiceMills = saveBeneficiaries = savePaddy = saveVehicles = saveStatementRequests =
 function(){ _saveAll(); pushData(); };
 saveAll = function(){ _saveAll(); pushData(); };
 dbDoc.onSnapshot(snap=>{
-  const local = {users, entries, parties, beneficiaries, paddyNames, vehicles};
+  const local = {users, entries, parties, riceMills, beneficiaries, paddyNames, vehicles, statementRequests};
   if(!snap.exists){
     syncReady = true;
     if(hasData(local)) pushData();
@@ -822,9 +1200,12 @@ dbDoc.onSnapshot(snap=>{
   users = d.users || users;
   entries = d.entries || [];
   parties = d.parties || [];
+  riceMills = d.riceMills || riceMills;
   beneficiaries = d.beneficiaries || [];
   paddyNames = d.paddyNames || [];
   vehicles = d.vehicles || vehicles;
+  statementRequests = d.statementRequests || statementRequests;
+  normalizeAll();
   const numbered = ensureNumbers();
   _saveAll();
   if(numbered) pushData();
