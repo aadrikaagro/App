@@ -52,10 +52,7 @@ tr:nth-child(even) td{background:#fff7ed}
 td.num,th.num{text-align:right;white-space:nowrap}
 tfoot td{font-weight:bold;background:#ffedd5!important;border-top:2px solid #ea580c}
 .profit{color:#16a34a}.loss{color:#dc2626}
-@media(max-width:760px){
- .sidebar{position:fixed;z-index:15;height:100vh;box-shadow:5px 0 20px rgba(0,0,0,.3)}
- .grid{grid-template-columns:1fr}
-}
+@media(max-width:760px){.sidebar{position:fixed;z-index:15;height:100vh;box-shadow:5px 0 20px rgba(0,0,0,.3)}.grid{grid-template-columns:1fr}}
 @media print{.sidebar,.topbar,button{display:none!important}.main{padding:0}}
 </style>
 </head>
@@ -94,6 +91,8 @@ tfoot td{font-weight:bold;background:#ffedd5!important;border-top:2px solid #ea5
   </main>
  </div>
 </div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const defaultUsers={
  admin:{name:"Admin",password:"Aadrika@2312",role:"admin"},
@@ -665,6 +664,46 @@ function resetAllDefault(){
  });
  saveUsers();showMsg("✅ All Passwords Reset to Default");
 }
+// ===== Firebase Sync =====
+firebase.initializeApp({
+  apiKey: "AIzaSyA_nB02bCGJaXYBkQ8KWB1DrkL7WsYQ8yA",
+  authDomain: "aadrika-agro-trading-72ef5.firebaseapp.com",
+  projectId: "aadrika-agro-trading-72ef5",
+  storageBucket: "aadrika-agro-trading-72ef5.firebasestorage.app",
+  messagingSenderId: "367806412040",
+  appId: "1:367806412040:web:b3879d6e2b6be4138fe8bd"
+});
+const dbDoc = firebase.firestore().collection("aadrika").doc("main");
+let lastSent = "", pushTimer = null, syncReady = false;
+function pushData(){
+  if(!syncReady) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(()=>{
+    const data = {users, entries, parties, beneficiaries, paddyNames};
+    lastSent = JSON.stringify(data);
+    dbDoc.set(data).catch(e=>console.log("Sync error", e));
+  }, 800);
+}
+const _saveAll = saveAll;
+saveUsers = saveEntries = saveParties = saveBeneficiaries = savePaddy =
+function(){ _saveAll(); pushData(); };
+saveAll = function(){ _saveAll(); pushData(); };
+dbDoc.onSnapshot(snap=>{
+  if(!snap.exists){ syncReady = true; pushData(); return; }
+  const d = snap.data();
+  syncReady = true;
+  if(JSON.stringify(d) === lastSent) return;
+  users = d.users || users;
+  entries = d.entries || [];
+  parties = d.parties || [];
+  beneficiaries = d.beneficiaries || [];
+  paddyNames = d.paddyNames || [];
+  _saveAll();
+  buildLoginUsers();
+  const typing = ["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName);
+  if(currentUser && users[currentUser] && !typing){ buildMenu(); openPage(currentPage); }
+}, e=>console.log("Sync error", e));
+// ===== End Firebase Sync =====
 buildLoginUsers();
 loginPass.addEventListener("keydown",e=>{if(e.key==="Enter")login();});
 </script>
