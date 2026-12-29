@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AADRIKA</title>
+<title>Aadrika Agro Trading</title>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
 body{margin:0;background:#fff7ed;color:#431407}
@@ -11,10 +11,12 @@ body{margin:0;background:#fff7ed;color:#431407}
 #loginPage{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:15px;background:linear-gradient(160deg,#431407,#9a3412,#f59e0b)}
 .login-box{width:100%;max-width:440px;background:#fff;padding:26px;border-radius:22px;box-shadow:0 12px 35px rgba(0,0,0,.35);text-align:center}
 .logo{width:92px;height:92px;margin:auto;border-radius:50%;background:linear-gradient(145deg,#ea580c,#facc15);display:flex;align-items:center;justify-content:center;font-size:52px;border:5px solid #ffedd5}
-h1{color:#7c2d12;margin:10px 0 2px;letter-spacing:2px}
+h1{color:#7c2d12;margin:10px 0 2px;font-size:25px}
 .sub{color:#ea580c;font-weight:bold;margin:0 0 15px}
 label{font-weight:bold;display:block;text-align:left;margin-top:12px;color:#7c2d12}
 input,select,textarea{width:100%;padding:12px;margin-top:5px;border:2px solid #fed7aa;border-radius:12px;font-size:16px;background:#fff7ed}
+input[type=checkbox]{width:auto;margin-right:8px;transform:scale(1.3)}
+.check{display:block;background:#fff7ed;border:2px solid #fed7aa;border-radius:12px;padding:11px;margin-top:8px;font-weight:bold}
 button{width:100%;padding:13px;margin-top:14px;border:0;border-radius:12px;background:linear-gradient(90deg,#ea580c,#f59e0b);color:#fff;font-size:16px;font-weight:bold;cursor:pointer}
 button.red{background:linear-gradient(90deg,#dc2626,#f97316)}
 button.gray{background:#57534e}
@@ -23,13 +25,13 @@ button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
 .msg{margin-top:12px;font-weight:bold;text-align:center}
 .topbar{position:sticky;top:0;z-index:20;background:#431407;color:#fff;display:flex;align-items:center;gap:12px;padding:10px 14px}
 #menuBtn{width:auto;margin:0;padding:9px 14px;font-size:20px;background:#ea580c}
-.topbar b{letter-spacing:2px;font-size:20px}
+.topbar b{font-size:17px}
 .topbar span{color:#fdba74;font-weight:bold;margin-left:auto}
 #appPage{display:flex;min-height:calc(100vh - 54px)}
 .sidebar{width:240px;background:linear-gradient(180deg,#2b1206,#431407);color:#fff;padding:18px 12px;transition:.25s}
 .sidebar.closed{margin-left:-240px}
 .sidebar .logo{width:72px;height:72px;font-size:40px}
-.sidebar h1{color:#fff;text-align:center;font-size:24px}
+.sidebar h1{color:#fff;text-align:center;font-size:20px}
 .sidebar .user{text-align:center;color:#fdba74;font-weight:bold;margin-bottom:16px}
 .menu button{background:transparent;text-align:left;margin-top:5px;padding:12px;border-radius:10px}
 .menu button:hover,.menu button.active{background:#ea580c}
@@ -41,6 +43,15 @@ button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .item{background:#fff7ed;border:1px solid #fed7aa;border-left:6px solid #ea580c;padding:12px;border-radius:12px;margin-top:10px}
 .badge{display:inline-block;padding:3px 9px;border-radius:20px;background:#ffedd5;color:#9a3412;font-size:12px;font-weight:bold}
+.table-wrap{overflow-x:auto;margin-top:14px}
+table{width:100%;border-collapse:collapse;min-width:640px;font-size:14px}
+table.pl{min-width:320px}
+th{background:#431407;color:#fff;padding:10px;text-align:left}
+td{padding:9px 10px;border-bottom:1px solid #fed7aa;vertical-align:top}
+tr:nth-child(even) td{background:#fff7ed}
+td.num,th.num{text-align:right;white-space:nowrap}
+tfoot td{font-weight:bold;background:#ffedd5!important;border-top:2px solid #ea580c}
+.profit{color:#16a34a}.loss{color:#dc2626}
 @media(max-width:760px){
  .sidebar{position:fixed;z-index:15;height:100vh;box-shadow:5px 0 20px rgba(0,0,0,.3)}
  .grid{grid-template-columns:1fr}
@@ -52,18 +63,11 @@ button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
 <div id="loginPage">
  <div class="login-box">
   <div class="logo">🌾</div>
-  <h1>AADRIKA</h1>
-  <p class="sub">Aadrika Agro</p>
+  <h1>Aadrika Agro Trading</h1>
+  <p class="sub">Paddy Trading</p>
   <h2>🔐 Login</h2>
   <label>Select User</label>
-  <select id="loginUser">
-   <option value="admin">Admin</option>
-   <option value="manager">Manager</option>
-   <option value="amlaboti">Amlaboti Team</option>
-   <option value="babuibasa">Babuibasa Team</option>
-   <option value="d1">Driver D1</option>
-   <option value="d2">Driver D2</option>
-  </select>
+  <select id="loginUser"></select>
   <label>Password</label>
   <input type="password" id="loginPass" placeholder="Enter Password">
   <button onclick="login()">Login</button>
@@ -73,13 +77,13 @@ button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
 <div id="appWrap" class="hidden">
  <div class="topbar">
   <button id="menuBtn" onclick="toggleMenu()">☰ Menu</button>
-  <b>AADRIKA</b>
+  <b>Aadrika Agro Trading</b>
   <span id="topUser"></span>
  </div>
  <div id="appPage">
   <aside class="sidebar" id="sidebar">
    <div class="logo">🌾</div>
-   <h1>AADRIKA</h1>
+   <h1>Aadrika Agro Trading</h1>
    <div class="user" id="welcome"></div>
    <nav class="menu" id="menu"></nav>
   </aside>
@@ -92,28 +96,36 @@ button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
 </div>
 <script>
 const defaultUsers={
- admin:{name:"Admin",password:"Aadrika@2312"},
- manager:{name:"Manager",password:"Ashok@12"},
- amlaboti:{name:"Amlaboti Team",password:"LTA@0000"},
- babuibasa:{name:"Babuibasa Team",password:"LTB@0000"},
- d1:{name:"Driver D1",password:"D1@0000"},
- d2:{name:"Driver D2",password:"D2@0000"}
+ admin:{name:"Admin",password:"Aadrika@2312",role:"admin"},
+ manager:{name:"Manager",password:"Ashok@12",role:"manager"},
+ amlaboti:{name:"Amlaboti Team",password:"LTA@0000",role:"team"},
+ babuibasa:{name:"Babuibasa Team",password:"LTB@0000",role:"team"},
+ d1:{name:"Driver D1",password:"D1@0000",role:"driver"},
+ d2:{name:"Driver D2",password:"D2@0000",role:"driver"}
 };
 const menus=[
- ["dashboard","🏠 Dashboard"],["booking","📅 Booking"],["purchase","🛒 Purchase"],
- ["sell","💰 Sell"],["parties","👥 Parties"],["payment","💳 Payment"],
- ["expense","🧾 Expense"],["approval","✅ Approval"],["daybook","📖 Day Book"],
- ["statement","📊 Statement"],["password","🔑 Password"],["admin","👑 Admin Panel"]
+ ["dashboard","🏠 Dashboard"],["mywork","🚛 My Work"],["booking","📅 Booking"],
+ ["purchase","🛒 Purchase"],["sell","💰 Sell"],["parties","👥 Parties"],
+ ["payment","💳 Payment"],["expense","🧾 Expense"],["approval","✅ Approval"],
+ ["daybook","📖 Day Book"],["statement","📊 Statement"],
+ ["password","🔑 Password"],["admin","👑 Admin Panel"]
 ];
 let users=JSON.parse(localStorage.getItem("aadrikaUsers"))||structuredClone(defaultUsers);
+Object.keys(defaultUsers).forEach(k=>{if(users[k])users[k].role=defaultUsers[k].role;});
 let entries=JSON.parse(localStorage.getItem("aadrikaMenuEntries"))||[];
 let parties=JSON.parse(localStorage.getItem("aadrikaParties"))||[];
 let beneficiaries=JSON.parse(localStorage.getItem("aadrikaBeneficiaries"))||[];
 let paddyNames=JSON.parse(localStorage.getItem("aadrikaPaddyNames"))||[];
 let currentUser=null,currentPage="dashboard";
 const today=()=>new Date().toISOString().slice(0,10);
+const monthStart=()=>today().slice(0,8)+"01";
+const tomorrow=()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toISOString().slice(0,10);};
 const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+const num=n=>Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const myName=()=>users[currentUser].name;
+const myRole=()=>users[currentUser].role||"team";
+const isBoss=()=>myRole()==="admin"||myRole()==="manager";
 function saveUsers(){localStorage.setItem("aadrikaUsers",JSON.stringify(users));}
 function saveEntries(){localStorage.setItem("aadrikaMenuEntries",JSON.stringify(entries));}
 function saveParties(){localStorage.setItem("aadrikaParties",JSON.stringify(parties));}
@@ -122,37 +134,46 @@ function savePaddy(){localStorage.setItem("aadrikaPaddyNames",JSON.stringify(pad
 function saveAll(){saveUsers();saveEntries();saveParties();saveBeneficiaries();savePaddy();}
 function showMsg(t,ok=true){appMsg.style.color=ok?"green":"red";appMsg.innerText=t;}
 function toggleMenu(){sidebar.classList.toggle("closed");}
+function buildLoginUsers(){
+ loginUser.innerHTML=Object.entries(users)
+  .map(([id,u])=>`<option value="${id}">${esc(u.name)}${u.role==="labour"?" (Labour)":""}</option>`).join("");
+}
 function login(){
  const id=loginUser.value;
- if(users[id].password!==loginPass.value){
+ if(!users[id]||users[id].password!==loginPass.value){
   loginMsg.style.color="red";loginMsg.innerText="❌ Wrong Password";return;
  }
  currentUser=id;
  loginPage.classList.add("hidden");
  appWrap.classList.remove("hidden");
- welcome.innerText=users[id].name;
- topUser.innerText=users[id].name;
+ welcome.innerText=myName();
+ topUser.innerText=myName();
  if(window.innerWidth<=760)sidebar.classList.add("closed");
- buildMenu();openPage("dashboard");
+ buildMenu();
+ openPage(myRole()==="labour"||myRole()==="driver"?"mywork":"dashboard");
 }
 function logout(){
- currentUser=null;loginPass.value="";
+ currentUser=null;loginPass.value="";buildLoginUsers();
  appWrap.classList.add("hidden");loginPage.classList.remove("hidden");
 }
 function buildMenu(){
- menu.innerHTML=menus
-  .filter(m=>m[0]!=="admin"||currentUser==="admin")
-  .map(m=>`<button data-page="${m[0]}" onclick="openPage('${m[0]}')">${m[1]}</button>`).join("")
-  +`<button onclick="logout()">🚪 Logout</button>`;
+ const role=myRole();
+ menu.innerHTML=menus.filter(m=>{
+  if(m[0]==="admin")return role==="admin";
+  if(m[0]==="mywork")return role==="labour"||role==="driver";
+  if(role==="labour"||role==="driver")return m[0]==="password";
+  return true;
+ }).map(m=>`<button data-page="${m[0]}" onclick="openPage('${m[0]}')">${m[1]}</button>`).join("")
+ +`<button onclick="logout()">🚪 Logout</button>`;
 }
 function openPage(page){
  currentPage=page;appMsg.innerText="";
  if(window.innerWidth<=760)sidebar.classList.add("closed");
  document.querySelectorAll(".menu button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
  pageTitle.innerText=menus.find(m=>m[0]===page)[1];
- ({dashboard:showDashboard,booking:()=>showForm("booking"),purchase:()=>showForm("purchase"),
-   sell:()=>showForm("sell"),parties:showParties,payment:showPayment,
-   expense:showExpense,approval:showApproval,daybook:showDayBook,
+ ({dashboard:showDashboard,mywork:showMyWork,booking:()=>showForm("booking"),
+   purchase:()=>showForm("purchase"),sell:()=>showForm("sell"),parties:showParties,
+   payment:showPayment,expense:showExpense,approval:showApproval,daybook:showDayBook,
    statement:showStatement,password:showPassword,admin:showAdmin}[page])();
 }
 function partyOptions(){
@@ -169,6 +190,17 @@ function paddyOptions(){
  return `<option value="">-- Select Paddy Name --</option>`+
   paddyNames.map(p=>`<option>${esc(p)}</option>`).join("")+
   `<option value="__new__">+ Add New Paddy Name</option>`;
+}
+function driverOptions(){
+ return `<option value="">-- Select Driver --</option>`+
+  Object.values(users).filter(u=>u.role==="driver")
+  .map(u=>`<option>${esc(u.name)}</option>`).join("");
+}
+function labourChecks(){
+ const list=Object.values(users).filter(u=>u.role==="labour");
+ if(!list.length)return `<p>No labour yet. Admin will add labour from Admin Panel.</p>`;
+ return list.map(u=>`<label class="check">
+  <input type="checkbox" class="labourTag" value="${esc(u.name)}">${esc(u.name)}</label>`).join("");
 }
 function checkNewParty(sel){
  if(sel.value!=="__new__")return;
@@ -213,6 +245,29 @@ function showDashboard(){
  </div>
  <div class="section"><h3>Recent Entries</h3>${entryList(entries.slice(0,10))}</div>`;
 }
+function showMyWork(){
+ const role=myRole();
+ const list=entries.filter(e=>e.type==="booking"&&e.status==="Approved"&&
+  (role==="labour"?(e.labours||[]).includes(myName()):e.driver===myName()));
+ const wage=list.reduce((s,e)=>s+Number(e.wage||0),0);
+ content.innerHTML=`
+ <div class="card-grid">
+  <div class="card">🚛 Total Work<br><b>${list.length}</b></div>
+  ${role==="labour"?`<div class="card">💰 Total Wage<br><b>${money(wage)}</b></div>`:""}
+ </div>
+ <div class="section"><h3>${role==="labour"?"My Loading Work":"My Trips"}</h3>
+ ${list.length?list.map(e=>`<div class="item">
+  <span class="badge">Confirmed</span><br>
+  <b>Loading Date: ${esc(e.loadingDate||e.date)}</b><br>
+  Loading Place: <b>${esc(e.loadingPlace||"-")}</b><br>
+  Party: ${esc(e.party)}<br>
+  Paddy: <b>${esc(e.details)}</b> | Quantity: <b>${e.qty} Quintal</b><br>
+  Vehicle: <b>${esc(e.vehicle||"-")}</b> | Driver: ${esc(e.driver||"-")}<br>
+  Labour: ${esc((e.labours||[]).join(", ")||"-")}<br>
+  ${role==="labour"?`<b>Wage: ${money(e.wage)}</b>`:""}
+ </div>`).join(""):"<p>No confirmed work yet.</p>"}
+ </div>`;
+}
 function showForm(type){
  const names={booking:"Booking",purchase:"Purchase",sell:"Sell"};
  content.innerHTML=`
@@ -230,6 +285,13 @@ function showForm(type){
    <input type="number" step="0.01" id="fRate" min="0" oninput="calcAmount()"></div>
   </div>
   <label>Total Amount ₹</label><input type="number" step="0.01" id="fAmount" min="0">
+  ${type==="booking"?`
+  <label>Loading Date</label><input type="date" id="fLoadingDate" value="${tomorrow()}">
+  <label>Loading Place</label><input id="fLoadingPlace" placeholder="Where to load">
+  <label>Vehicle Number</label><input id="fVehicle" placeholder="Vehicle number">
+  <label>Select Driver</label><select id="fDriver">${driverOptions()}</select>
+  <label>Tag Labour</label>${labourChecks()}
+  <label>Labour Wage ₹</label><input type="number" id="fWage" min="0">`:""}
   <label>Note</label><textarea id="fNote" rows="2"></textarea>
   <button onclick="addEntry('${type}')">Save ${names[type]}</button>
  </div>
@@ -243,11 +305,19 @@ function calcAmount(){
 function addEntry(type){
  if(!fDate.value||!fParty.value||fParty.value==="__new__")return showMsg("❌ Select Date and Party",false);
  if(!fPaddy.value||fPaddy.value==="__new__")return showMsg("❌ Select Paddy Name",false);
+ const isBooking=type==="booking";
  entries.unshift({id:Date.now(),type,date:fDate.value,party:fParty.value,beneficiary:"",
   details:fPaddy.value,qty:+fQty.value||0,rate:+fRate.value||0,
-  amount:+fAmount.value||0,note:fNote.value.trim(),by:users[currentUser].name,
-  status:(currentUser==="admin"||currentUser==="manager")?"Approved":"Pending"});
- saveEntries();openPage(type);showMsg("✅ Entry Saved");
+  amount:+fAmount.value||0,note:fNote.value.trim(),by:myName(),
+  loadingDate:isBooking?fLoadingDate.value:"",
+  loadingPlace:isBooking?fLoadingPlace.value.trim():"",
+  vehicle:isBooking?fVehicle.value.trim():"",
+  driver:isBooking?fDriver.value:"",
+  labours:isBooking?[...document.querySelectorAll(".labourTag:checked")].map(c=>c.value):[],
+  wage:isBooking?+fWage.value||0:0,
+  status:isBoss()?"Approved":"Pending"});
+ saveEntries();openPage(type);
+ showMsg(isBooking&&!isBoss()?"✅ Booking Saved. Waiting for Confirmation":"✅ Entry Saved");
 }
 function showPayment(){
  content.innerHTML=`
@@ -292,8 +362,7 @@ function addSimpleEntry(type){
   (document.getElementById("fMode")?" | "+fMode.value:"");
  entries.unshift({id:Date.now(),type,date:fDate.value,party:fParty.value,
   beneficiary:ben?ben.value:"",details,qty:0,rate:0,amount:+fAmount.value||0,
-  note:fNote.value.trim(),by:users[currentUser].name,
-  status:(currentUser==="admin"||currentUser==="manager")?"Approved":"Pending"});
+  note:fNote.value.trim(),by:myName(),status:isBoss()?"Approved":"Pending"});
  saveEntries();openPage(type);showMsg("✅ Entry Saved");
 }
 function showParties(){
@@ -312,8 +381,7 @@ function showParties(){
   ${p.phone?"Phone: "+esc(p.phone)+"<br>":""}
   Purchase: ${money(sumParty(p.name,"purchase"))} | Sell: ${money(sumParty(p.name,"sell"))} |
   Payment: ${money(sumParty(p.name,"payment"))}
-  ${(currentUser==="admin"||currentUser==="manager")?
-   `<br><button class="small red" onclick="deleteParty(${i})">Delete</button>`:""}
+  ${isBoss()?`<br><button class="small red" onclick="deleteParty(${i})">Delete</button>`:""}
   </div>`).join(""):"<p>No party found. Add a party first.</p>"}
  </div>
  <div class="section"><h3>🌾 Paddy Names</h3>
@@ -352,29 +420,117 @@ function sumParty(p,type){
 }
 function showApproval(){
  const pending=entries.filter(e=>e.status==="Pending");
- content.innerHTML=`<div class="section"><h3>✅ Pending Approval</h3>
+ content.innerHTML=`<div class="section"><h3>✅ Pending Approval / Booking Confirmation</h3>
  ${pending.length?pending.map(e=>itemHtml(e,true)).join(""):"<p>No pending approval.</p>"}</div>`;
 }
 function approve(id){
  const e=entries.find(x=>x.id===id);if(e)e.status="Approved";
- saveEntries();openPage("approval");showMsg("✅ Approved");
+ saveEntries();openPage("approval");showMsg("✅ Confirmed");
+}
+function vchType(e){
+ if(e.type==="payment")return e.details.startsWith("Received")?"Receipt":"Payment";
+ return {booking:"Booking",purchase:"Purchase",sell:"Sales",expense:"Payment"}[e.type]||e.type;
+}
+function isDebit(e){
+ if(e.type==="sell"||e.type==="booking")return true;
+ if(e.type==="payment"&&e.details.startsWith("Received"))return true;
+ return false;
 }
 function showDayBook(){
- content.innerHTML=`<div class="section"><h3>📖 Day Book</h3>
- <label>Date</label><input type="date" id="dayDate" value="${today()}" onchange="renderDayBook()">
+ content.innerHTML=`<div class="section">
+ <h3 style="text-align:center;margin:0">Aadrika Agro Trading</h3>
+ <h4 style="text-align:center;margin:4px 0">Day Book</h4>
+ <div class="grid">
+  <div><label>Date From</label>
+  <input type="date" id="fromDate" value="${today()}" onchange="renderDayBook()"></div>
+  <div><label>Date To</label>
+  <input type="date" id="toDate" value="${today()}" onchange="renderDayBook()"></div>
+ </div>
  <div id="dayList"></div>
  <button class="gray" onclick="window.print()">🖨️ Print</button></div>`;
  renderDayBook();
 }
-function renderDayBook(){dayList.innerHTML=entryList(entries.filter(e=>e.date===dayDate.value));}
+function renderDayBook(){
+ const list=entries
+  .filter(e=>e.date>=fromDate.value&&e.date<=toDate.value)
+  .sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
+ let dr=0,cr=0;
+ const rows=list.map((e,i)=>{
+  const amt=Number(e.amount||0);
+  if(isDebit(e))dr+=amt;else cr+=amt;
+  return `<tr>
+   <td>${esc(e.date)}</td>
+   <td><b>${esc(e.party)}</b>
+    ${e.beneficiary?`<br>Beneficiary: ${esc(e.beneficiary)}`:""}
+    ${e.details?`<br>${esc(e.details)}`:""}
+    ${e.qty?`<br>${e.qty} Quintal @ ${money(e.rate)}`:""}
+    ${e.note?`<br><i>${esc(e.note)}</i>`:""}</td>
+   <td>${vchType(e)}</td>
+   <td>${i+1}</td>
+   <td class="num">${isDebit(e)?num(amt):""}</td>
+   <td class="num">${isDebit(e)?"":num(amt)}</td>
+  </tr>`;
+ }).join("");
+ dayList.innerHTML=`<div class="table-wrap"><table>
+  <thead><tr>
+   <th>Date</th><th>Particulars</th><th>Vch Type</th><th>Vch No.</th>
+   <th class="num">Debit Amount</th><th class="num">Credit Amount</th>
+  </tr></thead>
+  <tbody>${rows||`<tr><td colspan="6">No voucher found.</td></tr>`}</tbody>
+  <tfoot><tr>
+   <td colspan="4">Total</td>
+   <td class="num">${num(dr)}</td>
+   <td class="num">${num(cr)}</td>
+  </tr></tfoot>
+ </table></div>`;
+}
 function showStatement(){
- content.innerHTML=`<div class="section"><h3>📊 Statement</h3>
+ content.innerHTML=`<div class="section">
+ <h3 style="text-align:center;margin:0">Aadrika Agro Trading</h3>
+ <h4 style="text-align:center;margin:4px 0">Statement</h4>
  <label>Select Party</label>
  <select id="stParty" onchange="renderStatement()">
  <option value="">-- Select Party --</option>
  ${parties.map(p=>`<option>${esc(p.name)}</option>`).join("")}
  </select><div id="stList"></div>
+ <button class="gray" onclick="window.print()">🖨️ Print</button></div>
+ <div class="section">
+ <h3 style="text-align:center;margin:0">Aadrika Agro Trading</h3>
+ <h4 style="text-align:center;margin:4px 0">Profit & Loss A/c</h4>
+ <div class="grid">
+  <div><label>Date From</label>
+  <input type="date" id="plFrom" value="${monthStart()}" onchange="renderPL()"></div>
+  <div><label>Date To</label>
+  <input type="date" id="plTo" value="${today()}" onchange="renderPL()"></div>
+ </div>
+ <div id="plList"></div>
  <button class="gray" onclick="window.print()">🖨️ Print</button></div>`;
+ renderPL();
+}
+function renderPL(){
+ const inRange=e=>e.date>=plFrom.value&&e.date<=plTo.value;
+ const sum=type=>entries.filter(e=>e.type===type&&inRange(e))
+  .reduce((s,e)=>s+Number(e.amount||0),0);
+ const sales=sum("sell"),purchase=sum("purchase"),expense=sum("expense");
+ const wage=entries.filter(e=>e.type==="booking"&&e.status==="Approved"&&inRange(e))
+  .reduce((s,e)=>s+Number(e.wage||0),0);
+ const gross=sales-purchase;
+ const net=gross-expense-wage;
+ plList.innerHTML=`<div class="table-wrap"><table class="pl">
+  <thead><tr><th>Particulars</th><th class="num">Amount</th></tr></thead>
+  <tbody>
+   <tr><td>Sales Accounts</td><td class="num">${num(sales)}</td></tr>
+   <tr><td>Less: Purchase Accounts</td><td class="num">${num(purchase)}</td></tr>
+   <tr><td><b>Gross Profit</b></td>
+    <td class="num"><b class="${gross>=0?"profit":"loss"}">${num(gross)}</b></td></tr>
+   <tr><td>Less: Indirect Expenses</td><td class="num">${num(expense)}</td></tr>
+   <tr><td>Less: Labour Wage</td><td class="num">${num(wage)}</td></tr>
+  </tbody>
+  <tfoot><tr>
+   <td>${net>=0?"Net Profit":"Net Loss"}</td>
+   <td class="num ${net>=0?"profit":"loss"}">${num(Math.abs(net))}</td>
+  </tr></tfoot>
+ </table></div>`;
 }
 function renderStatement(){
  const p=stParty.value;if(!p){stList.innerHTML="";return;}
@@ -388,17 +544,20 @@ function entryList(list){
  return list.length?list.map(e=>itemHtml(e,false)).join(""):"<p>No entry found.</p>";
 }
 function itemHtml(e,approval){
+ const status=e.type==="booking"&&e.status==="Approved"?"Confirmed":e.status;
  return `<div class="item">
- <span class="badge">${esc(e.type)}</span> <span class="badge">${esc(e.status)}</span><br>
+ <span class="badge">${esc(e.type)}</span> <span class="badge">${esc(status)}</span><br>
  <b>${esc(e.party)}</b> | ${esc(e.date)}<br>
  ${e.beneficiary?`Beneficiary: <b>${esc(e.beneficiary)}</b><br>`:""}
  ${esc(e.details)}${e.qty?` | Quantity: ${e.qty} Quintal`:""}${e.rate?` | Rate: ${money(e.rate)}/Quintal`:""}<br>
+ ${e.type==="booking"?`Loading: ${esc(e.loadingDate||"-")} | ${esc(e.loadingPlace||"-")}<br>
+ Vehicle: ${esc(e.vehicle||"-")} | Driver: ${esc(e.driver||"-")}<br>
+ Labour: ${esc((e.labours||[]).join(", ")||"-")} | Wage: ${money(e.wage)}<br>`:""}
  <b>Amount: ${money(e.amount)}</b> | Entry By: ${esc(e.by)}
  ${e.note?`<br>Note: ${esc(e.note)}`:""}
- ${approval&&(currentUser==="admin"||currentUser==="manager")?
-  `<br><button class="small green" onclick="approve(${e.id})">✅ Approve</button>`:""}
- ${(currentUser==="admin"||currentUser==="manager")?
-  `<button class="small red" onclick="deleteEntry(${e.id})">Delete</button>`:""}
+ ${approval&&isBoss()?
+  `<br><button class="small green" onclick="approve(${e.id})">✅ ${e.type==="booking"?"Confirm Booking":"Approve"}</button>`:""}
+ ${isBoss()?`<button class="small red" onclick="deleteEntry(${e.id})">Delete</button>`:""}
  </div>`;
 }
 function deleteEntry(id){
@@ -439,7 +598,7 @@ function restoreBackup(){
    parties=data.parties||[];
    beneficiaries=data.beneficiaries||[];
    paddyNames=data.paddyNames||[];
-   saveAll();openPage("dashboard");
+   saveAll();buildLoginUsers();openPage("dashboard");
    showMsg("✅ Backup Restored");
   }catch(e){showMsg("❌ Wrong Backup File",false);}
  };
@@ -458,20 +617,40 @@ function changeOwnPassword(){
  oldPass.value=newPass.value="";showMsg("✅ Password Changed");
 }
 function showAdmin(){
- if(currentUser!=="admin")return;
+ if(myRole()!=="admin")return;
+ const labours=Object.entries(users).filter(([id,u])=>u.role==="labour");
  content.innerHTML=`<div class="section"><h3>👑 Admin Panel</h3>
  <p>If anyone forgets the password, set a new password from here.</p>
  <label>Select User</label>
  <select id="resetUser">
-  <option value="manager">Manager</option>
-  <option value="amlaboti">Amlaboti Team</option>
-  <option value="babuibasa">Babuibasa Team</option>
-  <option value="d1">Driver D1</option>
-  <option value="d2">Driver D2</option>
+  ${Object.entries(users).filter(([id])=>id!=="admin")
+   .map(([id,u])=>`<option value="${id}">${esc(u.name)}</option>`).join("")}
  </select>
  <label>New Password</label><input id="resetPass" placeholder="Enter new password">
  <button onclick="adminResetPassword()">Set Password</button>
- <button class="gray" onclick="resetAllDefault()">Reset All Passwords to Default</button></div>`+backupHtml();
+ <button class="gray" onclick="resetAllDefault()">Reset All Passwords to Default</button></div>
+ <div class="section"><h3>🧑‍🌾 Labour Portal Login</h3>
+ <label>Labour Name</label><input id="labourName" placeholder="Enter labour name">
+ <label>Labour Password</label><input id="labourPass" placeholder="Enter labour password">
+ <button onclick="addLabour()">Save Labour</button>
+ ${labours.length?labours.map(([id,u])=>`<div class="item"><b>${esc(u.name)}</b>
+  <br><button class="small red" onclick="deleteLabour('${id}')">Delete</button></div>`).join("")
+  :"<p>No labour yet.</p>"}
+ </div>`+backupHtml();
+}
+function addLabour(){
+ if(!labourName.value.trim())return showMsg("❌ Enter Labour Name",false);
+ if(labourPass.value.trim().length<4)return showMsg("❌ Labour Password must be at least 4 characters",false);
+ if(Object.values(users).some(u=>u.name.toLowerCase()===labourName.value.trim().toLowerCase()))
+  return showMsg("❌ This name already exists",false);
+ const id="labour_"+Date.now();
+ users[id]={name:labourName.value.trim(),password:labourPass.value.trim(),role:"labour"};
+ saveUsers();buildLoginUsers();openPage("admin");
+ showMsg("✅ Labour Saved: "+users[id].name);
+}
+function deleteLabour(id){
+ if(!confirm("Delete this labour login?"))return;
+ delete users[id];saveUsers();buildLoginUsers();openPage("admin");
 }
 function adminResetPassword(){
  if(resetPass.value.trim().length<4)return showMsg("❌ New Password must be at least 4 characters",false);
@@ -481,9 +660,12 @@ function adminResetPassword(){
 }
 function resetAllDefault(){
  if(!confirm("Reset all passwords to default?"))return;
- users=structuredClone(defaultUsers);saveUsers();
- showMsg("✅ All Passwords Reset to Default");
+ Object.keys(defaultUsers).forEach(k=>{
+  if(users[k])users[k].password=defaultUsers[k].password;
+ });
+ saveUsers();showMsg("✅ All Passwords Reset to Default");
 }
+buildLoginUsers();
 loginPass.addEventListener("keydown",e=>{if(e.key==="Enter")login();});
 </script>
 </body>
