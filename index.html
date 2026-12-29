@@ -6,34 +6,37 @@
 <title>Aadrika Agro</title>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
-body{margin:0;min-height:100vh;padding:15px;background:linear-gradient(160deg,#14532d,#16a34a 45%,#facc15)}
-.box{max-width:520px;margin:25px auto;background:#fff;padding:24px;border-radius:22px;box-shadow:0 10px 35px rgba(0,0,0,.3)}
-.logo{text-align:center;margin-bottom:18px}
+body{margin:0;min-height:100vh;padding:12px;background:linear-gradient(160deg,#14532d,#16a34a 45%,#facc15)}
+.box{max-width:760px;margin:18px auto;background:#fff;padding:20px;border-radius:22px;box-shadow:0 10px 35px rgba(0,0,0,.3)}
+.logo{text-align:center;margin-bottom:14px}
 .logo-icon{width:92px;height:92px;margin:auto;border-radius:50%;background:linear-gradient(145deg,#16a34a,#facc15);display:flex;align-items:center;justify-content:center;font-size:52px;border:5px solid #dcfce7;box-shadow:0 6px 18px rgba(22,163,74,.4)}
 .logo h1{margin:10px 0 2px;color:#14532d;letter-spacing:1px}
 .logo p{margin:0;color:#65a30d;font-weight:bold}
-h2{text-align:center;color:#14532d}
-label{font-weight:bold;display:block;margin-top:14px;color:#14532d}
-select,input{width:100%;padding:13px;margin-top:6px;border:2px solid #bbf7d0;border-radius:12px;font-size:16px;background:#f0fdf4}
-button{width:100%;padding:14px;margin-top:16px;border:0;border-radius:12px;background:linear-gradient(90deg,#16a34a,#65a30d);color:#fff;font-size:16px;font-weight:bold;cursor:pointer;box-shadow:0 5px 14px rgba(22,163,74,.35)}
+h2,h3{color:#14532d}
+label{font-weight:bold;display:block;margin-top:12px;color:#14532d}
+select,input,textarea{width:100%;padding:12px;margin-top:5px;border:2px solid #bbf7d0;border-radius:12px;font-size:16px;background:#f0fdf4}
+button{width:100%;padding:13px;margin-top:14px;border:0;border-radius:12px;background:linear-gradient(90deg,#16a34a,#65a30d);color:#fff;font-size:16px;font-weight:bold;cursor:pointer}
 button.red{background:linear-gradient(90deg,#dc2626,#f97316)}
 button.gray{background:#555}
+button.blue{background:linear-gradient(90deg,#0284c7,#2563eb)}
+button.small{width:auto;padding:7px 12px;margin:0;font-size:13px}
 .msg{text-align:center;margin-top:12px;font-weight:bold}
-.hidden{display:none}
-.card{background:#f0fdf4;border:2px solid #bbf7d0;padding:15px;border-radius:14px;margin-top:15px}
-hr{margin:25px 0;border:0;border-top:1px solid #ddd}
+.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#f0fdf4;border:2px solid #bbf7d0;padding:14px;border-radius:14px;text-align:center}
+.card b{font-size:22px;color:#14532d}
+.section{background:#fffbeb;border:2px solid #fde68a;padding:16px;border-radius:16px;margin-top:18px}
+.item{background:#fff;border:1px solid #ddd;border-left:6px solid #16a34a;padding:12px;border-radius:12px;margin-top:10px}
+hr{margin:24px 0;border:0;border-top:1px solid #ddd}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+@media print{button,.no-print{display:none!important}body{background:#fff}.box{box-shadow:none}}
 </style>
 </head>
 <body>
 
 <div class="box" id="loginBox">
-  <div class="logo">
-    <div class="logo-icon">🌾</div>
-    <h1>AADRIKA AGRO</h1>
-    <p>আদ্রিকা এগ্রো</p>
-  </div>
-
-  <h2>🔐 Login</h2>
+  <div class="logo"><div class="logo-icon">🌾</div><h1>AADRIKA AGRO</h1><p>আদ্রিকা এগ্রো</p></div>
+  <h2 style="text-align:center">🔐 Login</h2>
   <label>User নির্বাচন করুন</label>
   <select id="loginUser">
     <option value="admin">Admin</option>
@@ -43,29 +46,68 @@ hr{margin:25px 0;border:0;border-top:1px solid #ddd}
     <option value="d1">Driver D1</option>
     <option value="d2">Driver D2</option>
   </select>
-
   <label>Password</label>
   <input type="password" id="loginPass" placeholder="Password দিন">
   <button onclick="login()">Login করুন</button>
   <div class="msg" id="loginMsg"></div>
 </div>
 
-<div class="box hidden" id="dashboardBox">
-  <div class="logo">
-    <div class="logo-icon">🌾</div>
-    <h1>AADRIKA AGRO</h1>
-    <p>আদ্রিকা এগ্রো</p>
+<div class="box hidden" id="appBox">
+  <div class="logo"><div class="logo-icon">🌾</div><h1>AADRIKA AGRO</h1><p>আদ্রিকা এগ্রো</p></div>
+  <h2 id="welcome" style="text-align:center"></h2>
+
+  <div class="grid">
+    <div class="card">👷 মোট Labour Entry<br><b id="totalLabour">0</b></div>
+    <div class="card">💰 মোট মজুরি<br><b id="totalWage">₹0</b></div>
+    <div class="card">🚚 মোট Trip<br><b id="totalTrip">0</b></div>
+    <div class="card">🧾 Trip বাকি/লাভ<br><b id="totalProfit">₹0</b></div>
   </div>
 
-  <h2 id="welcome"></h2>
-  <div class="card"><b>আপনি সফলভাবে Login করেছেন ✅</b><p id="roleText"></p></div>
+  <div class="section" id="labourSection">
+    <h3>👷 Labour Entry</h3>
+    <label>তারিখ</label><input type="date" id="labDate">
+    <label>Team</label>
+    <select id="labTeam"><option>Amlaboti Team</option><option>Babuibasa Team</option></select>
+    <label>কাজের বিবরণ</label><input id="labWork" placeholder="যেমন: ধান কাটা, লোডিং">
+    <div class="grid">
+      <div><label>লেবার সংখ্যা</label><input type="number" id="labCount" min="0"></div>
+      <div><label>মোট মজুরি ₹</label><input type="number" id="labWage" min="0"></div>
+    </div>
+    <label>নোট</label><textarea id="labNote" rows="2"></textarea>
+    <button onclick="addLabour()">Labour Entry সেভ করুন</button>
+  </div>
+
+  <div class="section" id="tripSection">
+    <h3>🚚 Driver Trip Entry</h3>
+    <label>তারিখ</label><input type="date" id="tripDate">
+    <label>Driver</label>
+    <select id="tripDriver"><option>Driver D1</option><option>Driver D2</option></select>
+    <div class="grid">
+      <div><label>কোথা থেকে</label><input id="tripFrom"></div>
+      <div><label>কোথায়</label><input id="tripTo"></div>
+    </div>
+    <label>মালের বিবরণ</label><input id="tripLoad" placeholder="যেমন: ধান, সার">
+    <div class="grid">
+      <div><label>ভাড়া ₹</label><input type="number" id="tripFare" min="0"></div>
+      <div><label>খরচ ₹</label><input type="number" id="tripExpense" min="0"></div>
+    </div>
+    <label>নোট</label><textarea id="tripNote" rows="2"></textarea>
+    <button onclick="addTrip()">Trip Entry সেভ করুন</button>
+  </div>
+
+  <div class="section">
+    <h3>📋 Report</h3>
+    <label>তারিখ দিয়ে খুঁজুন, খালি রাখলে সব দেখাবে</label>
+    <input type="date" id="filterDate" onchange="render()">
+    <div id="reportList"></div>
+    <button class="blue" onclick="downloadCSV()">⬇️ Excel/CSV Download</button>
+    <button class="gray" onclick="window.print()">🖨️ Print করুন</button>
+  </div>
 
   <hr>
   <h3>🔑 নিজের Password Change করুন</h3>
-  <label>পুরনো Password</label>
-  <input type="password" id="oldPass">
-  <label>নতুন Password</label>
-  <input type="password" id="newPass">
+  <label>পুরনো Password</label><input type="password" id="oldPass">
+  <label>নতুন Password</label><input type="password" id="newPass">
   <button onclick="changeOwnPassword()">Password Change করুন</button>
 
   <div id="adminPanel" class="hidden">
@@ -80,97 +122,141 @@ hr{margin:25px 0;border:0;border-top:1px solid #ddd}
       <option value="d1">Driver D1</option>
       <option value="d2">Driver D2</option>
     </select>
-    <label>নতুন Password</label>
-    <input type="text" id="resetPass" placeholder="নতুন Password লিখুন">
+    <label>নতুন Password</label><input id="resetPass" placeholder="নতুন Password লিখুন">
     <button onclick="adminResetPassword()">Password সেট করুন</button>
     <button class="gray" onclick="resetAllDefault()">সব Password Default করে দিন</button>
   </div>
 
-  <div class="msg" id="dashMsg"></div>
+  <div class="msg" id="appMsg"></div>
   <button class="red" onclick="logout()">Logout</button>
 </div>
 
 <script>
 const defaultUsers={
-  admin:{name:"Admin",password:"Aadrika@2312"},
-  manager:{name:"Manager",password:"Ashok@12"},
-  amlaboti:{name:"Amlaboti Team",password:"LTA@0000"},
-  babuibasa:{name:"Babuibasa Team",password:"LTB@0000"},
-  d1:{name:"Driver D1",password:"D1@0000"},
-  d2:{name:"Driver D2",password:"D2@0000"}
+ admin:{name:"Admin",password:"Aadrika@2312"},
+ manager:{name:"Manager",password:"Ashok@12"},
+ amlaboti:{name:"Amlaboti Team",password:"LTA@0000"},
+ babuibasa:{name:"Babuibasa Team",password:"LTB@0000"},
+ d1:{name:"Driver D1",password:"D1@0000"},
+ d2:{name:"Driver D2",password:"D2@0000"}
 };
 let users=JSON.parse(localStorage.getItem("aadrikaUsers"))||structuredClone(defaultUsers);
+let entries=JSON.parse(localStorage.getItem("aadrikaEntries"))||[];
 let currentUser=null;
+const today=new Date().toISOString().slice(0,10);
+labDate.value=today; tripDate.value=today;
 
 function saveUsers(){localStorage.setItem("aadrikaUsers",JSON.stringify(users));}
+function saveEntries(){localStorage.setItem("aadrikaEntries",JSON.stringify(entries));}
+function showMsg(text,ok=true){appMsg.style.color=ok?"green":"red";appMsg.innerText=text;}
 
 function login(){
-  const id=document.getElementById("loginUser").value;
-  const pass=document.getElementById("loginPass").value;
-  const msg=document.getElementById("loginMsg");
-  if(users[id].password===pass){
-    currentUser=id;
-    document.getElementById("loginBox").classList.add("hidden");
-    document.getElementById("dashboardBox").classList.remove("hidden");
-    document.getElementById("welcome").innerText="স্বাগতম, "+users[id].name;
-    document.getElementById("roleText").innerText="User: "+users[id].name;
-    document.getElementById("adminPanel").classList.toggle("hidden",id!=="admin");
-    msg.innerText="";
-  }else{
-    msg.style.color="red";
-    msg.innerText="❌ ভুল Password";
-  }
+ const id=loginUser.value;
+ if(users[id].password!==loginPass.value){
+   loginMsg.style.color="red";loginMsg.innerText="❌ ভুল Password";return;
+ }
+ currentUser=id;
+ loginBox.classList.add("hidden");
+ appBox.classList.remove("hidden");
+ welcome.innerText="স্বাগতম, "+users[id].name;
+ adminPanel.classList.toggle("hidden",id!=="admin");
+
+ labourSection.classList.toggle("hidden",id==="d1"||id==="d2");
+ tripSection.classList.toggle("hidden",id==="amlaboti"||id==="babuibasa");
+
+ if(id==="amlaboti")labTeam.value="Amlaboti Team";
+ if(id==="babuibasa")labTeam.value="Babuibasa Team";
+ if(id==="d1")tripDriver.value="Driver D1";
+ if(id==="d2")tripDriver.value="Driver D2";
+ render();
+}
+
+function addLabour(){
+ if(!labDate.value||!labWork.value.trim())return showMsg("❌ তারিখ ও কাজের বিবরণ দিন",false);
+ entries.unshift({id:Date.now(),type:"Labour",date:labDate.value,who:labTeam.value,
+  details:labWork.value.trim(),count:+labCount.value||0,amount:+labWage.value||0,expense:0,note:labNote.value.trim()});
+ saveEntries();render();
+ labWork.value=labCount.value=labWage.value=labNote.value="";
+ showMsg("✅ Labour Entry সেভ হয়ে গেছে");
+}
+
+function addTrip(){
+ if(!tripDate.value||!tripFrom.value.trim()||!tripTo.value.trim())return showMsg("❌ তারিখ, কোথা থেকে ও কোথায় দিন",false);
+ entries.unshift({id:Date.now(),type:"Trip",date:tripDate.value,who:tripDriver.value,
+  details:tripFrom.value.trim()+" → "+tripTo.value.trim()+(tripLoad.value?" | "+tripLoad.value.trim():""),
+  count:1,amount:+tripFare.value||0,expense:+tripExpense.value||0,note:tripNote.value.trim()});
+ saveEntries();render();
+ tripFrom.value=tripTo.value=tripLoad.value=tripFare.value=tripExpense.value=tripNote.value="";
+ showMsg("✅ Trip Entry সেভ হয়ে গেছে");
+}
+
+function visibleEntries(){
+ const d=filterDate.value;
+ return entries.filter(e=>!d||e.date===d);
+}
+
+function render(){
+ const list=visibleEntries();
+ const labour=list.filter(e=>e.type==="Labour");
+ const trips=list.filter(e=>e.type==="Trip");
+ totalLabour.innerText=labour.length;
+ totalWage.innerText="₹"+labour.reduce((s,e)=>s+e.amount,0);
+ totalTrip.innerText=trips.length;
+ totalProfit.innerText="₹"+trips.reduce((s,e)=>s+e.amount-e.expense,0);
+
+ reportList.innerHTML=list.length?list.map(e=>`
+  <div class="item">
+    <b>${e.type==="Labour"?"👷":"🚚"} ${e.who}</b> | ${e.date}<br>
+    ${e.details}<br>
+    ${e.type==="Labour"?"লেবার: "+e.count+" জন | মজুরি: ₹"+e.amount:"ভাড়া: ₹"+e.amount+" | খরচ: ₹"+e.expense+" | বাকি: ₹"+(e.amount-e.expense)}
+    ${e.note?"<br>নোট: "+e.note:""}
+    ${(currentUser==="admin"||currentUser==="manager")?`<br><br><button class="small red" onclick="deleteEntry(${e.id})">মুছুন</button>`:""}
+  </div>`).join(""):"<p>কোনো Entry নেই।</p>";
+}
+
+function deleteEntry(id){
+ if(!confirm("এই Entry মুছে দেবেন?"))return;
+ entries=entries.filter(e=>e.id!==id);
+ saveEntries();render();showMsg("✅ Entry মুছে গেছে");
+}
+
+function downloadCSV(){
+ const rows=[["Date","Type","Who","Details","Count","Amount","Expense","Note"],
+ ...visibleEntries().map(e=>[e.date,e.type,e.who,e.details,e.count,e.amount,e.expense,e.note])];
+ const csv=rows.map(r=>r.map(v=>`"${String(v??"").replaceAll('"','""')}"`).join(",")).join("\n");
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));
+ a.download="aadrika-agro-report.csv";a.click();
 }
 
 function changeOwnPassword(){
-  const oldPass=document.getElementById("oldPass").value;
-  const newPass=document.getElementById("newPass").value.trim();
-  const msg=document.getElementById("dashMsg");
-  if(users[currentUser].password!==oldPass){
-    msg.style.color="red";msg.innerText="❌ পুরনো Password ভুল";return;
-  }
-  if(newPass.length<4){
-    msg.style.color="red";msg.innerText="❌ নতুন Password কমপক্ষে ৪ অক্ষরের দিন";return;
-  }
-  users[currentUser].password=newPass;saveUsers();
-  document.getElementById("oldPass").value="";
-  document.getElementById("newPass").value="";
-  msg.style.color="green";msg.innerText="✅ Password Change হয়ে গেছে";
+ if(users[currentUser].password!==oldPass.value)return showMsg("❌ পুরনো Password ভুল",false);
+ if(newPass.value.trim().length<4)return showMsg("❌ নতুন Password কমপক্ষে ৪ অক্ষরের দিন",false);
+ users[currentUser].password=newPass.value.trim();saveUsers();
+ oldPass.value=newPass.value="";
+ showMsg("✅ Password Change হয়ে গেছে");
 }
 
 function adminResetPassword(){
-  if(currentUser!=="admin")return;
-  const id=document.getElementById("resetUser").value;
-  const newPass=document.getElementById("resetPass").value.trim();
-  const msg=document.getElementById("dashMsg");
-  if(newPass.length<4){
-    msg.style.color="red";msg.innerText="❌ নতুন Password কমপক্ষে ৪ অক্ষরের দিন";return;
-  }
-  users[id].password=newPass;saveUsers();
-  document.getElementById("resetPass").value="";
-  msg.style.color="green";
-  msg.innerText="✅ "+users[id].name+"-এর নতুন Password সেট হয়ে গেছে: "+newPass;
+ if(currentUser!=="admin")return;
+ if(resetPass.value.trim().length<4)return showMsg("❌ নতুন Password কমপক্ষে ৪ অক্ষরের দিন",false);
+ users[resetUser.value].password=resetPass.value.trim();saveUsers();
+ showMsg("✅ "+users[resetUser.value].name+"-এর নতুন Password: "+resetPass.value.trim());
+ resetPass.value="";
 }
 
 function resetAllDefault(){
-  if(currentUser!=="admin")return;
-  if(!confirm("সব Password Default করে দেবেন?"))return;
-  users=structuredClone(defaultUsers);saveUsers();
-  const msg=document.getElementById("dashMsg");
-  msg.style.color="green";msg.innerText="✅ সব Password Default হয়ে গেছে";
+ if(currentUser!=="admin"||!confirm("সব Password Default করে দেবেন?"))return;
+ users=structuredClone(defaultUsers);saveUsers();
+ showMsg("✅ সব Password Default হয়ে গেছে");
 }
 
 function logout(){
-  currentUser=null;
-  document.getElementById("loginPass").value="";
-  document.getElementById("dashMsg").innerText="";
-  document.getElementById("dashboardBox").classList.add("hidden");
-  document.getElementById("loginBox").classList.remove("hidden");
+ currentUser=null;loginPass.value="";appMsg.innerText="";
+ appBox.classList.add("hidden");loginBox.classList.remove("hidden");
 }
 
-document.getElementById("loginPass").addEventListener("keydown",e=>{
-  if(e.key==="Enter")login();
-});
+loginPass.addEventListener("keydown",e=>{if(e.key==="Enter")login();});
 </script>
 </body>
 </html>
