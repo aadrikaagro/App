@@ -51,14 +51,34 @@ button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
 .table-wrap{overflow-x:auto;margin-top:14px}
 table{width:100%;border-collapse:collapse;min-width:640px;font-size:14px}
 table.pl{min-width:320px}
+table.compact{min-width:760px;font-size:13px}
+table.compact th,table.compact td{padding:6px 7px;white-space:nowrap}
+table.compact td.wrap{white-space:normal;min-width:150px}
 th{background:#431407;color:#fff;padding:10px;text-align:left}
 td{padding:9px 10px;border-bottom:1px solid #fed7aa;vertical-align:top}
 tr:nth-child(even) td{background:#fff7ed}
 td.num,th.num{text-align:right;white-space:nowrap}
 tfoot td{font-weight:bold;background:#ffedd5!important;border-top:2px solid #ea580c}
 .profit{color:#16a34a}.loss{color:#dc2626}
+#billOverlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);overflow-y:auto;padding:18px 10px}
+#billPaper{background:#fff;color:#000;width:80mm;max-width:100%;margin:auto;padding:14px 12px;font-family:"Courier New",monospace;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#billPaper h2{text-align:center;margin:0;font-size:19px}
+#billPaper .center{text-align:center}
+#billPaper .dash{border-top:2px dashed #000;margin:9px 0}
+#billPaper table{min-width:0;font-size:13px}
+#billPaper th{background:#fff;color:#000;border-bottom:1px dashed #000;padding:4px 2px}
+#billPaper td{border-bottom:0;padding:4px 2px;background:#fff!important}
+#billPaper tfoot td{background:#fff!important;border-top:2px dashed #000}
+.bill-actions{width:80mm;max-width:100%;margin:12px auto}
 @media(max-width:760px){.sidebar{position:fixed;z-index:15;height:100vh;box-shadow:5px 0 20px rgba(0,0,0,.3)}.grid{grid-template-columns:1fr}.topbar b{display:none}}
-@media print{.sidebar,.topbar,button{display:none!important}.main{padding:0}}
+@media print{
+ .sidebar,.topbar,button,.no-print{display:none!important}
+ .main{padding:0}.section{border:0;padding:0}body{background:#fff}
+ body.printing-bill #appWrap,body.printing-bill #loginPage{display:none!important}
+ body.printing-bill #billOverlay{position:static;background:#fff;padding:0;overflow:visible}
+ body.printing-bill #billPaper{box-shadow:none;margin:0;width:80mm}
+ @page{size:80mm auto;margin:4mm}
+}
 </style>
 </head>
 <body>
@@ -97,6 +117,13 @@ tfoot td{font-weight:bold;background:#ffedd5!important;border-top:2px solid #ea5
   </main>
  </div>
 </div>
+<div id="billOverlay" class="hidden">
+ <div id="billPaper"></div>
+ <div class="bill-actions no-print">
+  <button class="green" onclick="window.print()">🖨️ Print Bill</button>
+  <button class="gray" onclick="closeBill()">✖ Close</button>
+ </div>
+</div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
@@ -127,6 +154,7 @@ let statementRequests=JSON.parse(localStorage.getItem("aadrikaStatementRequests"
 let deletedIds=JSON.parse(localStorage.getItem("aadrikaDeletedIds"))||[];
 entries=entries.filter(e=>!deletedIds.includes(e.id));
 let currentUser=null,currentPage="dashboard",salaryMonth="";
+let listFrom="",listTo="",listAll=false;
 const today=()=>new Date().toISOString().slice(0,10);
 const monthStart=()=>today().slice(0,8)+"01";
 const thisMonth=()=>today().slice(0,7);
@@ -138,6 +166,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const myName=()=>users[currentUser].name;
 const myRole=()=>users[currentUser].role||"team";
 const isAdmin=()=>myRole()==="admin";
+const canSeeList=()=>myRole()==="admin"||myRole()==="manager";
 const isLabourDriver=()=>myRole()==="labour"||myRole()==="driver";
 const approved=x=>!x.status||x.status==="Approved";
 const ledgerEntries=()=>entries.filter(e=>e.status==="Approved");
@@ -176,7 +205,6 @@ function remainingQty(e){
  if(!child)return Number(e.qty||0);
  return Math.max(0,Number(e.qty||0)-linkedQty(e.id,child));
 }
-// Local save: sorasori localStorage, kono ghurpak nei
 function saveLocal(){
  localStorage.setItem("aadrikaUsers",JSON.stringify(users));
  localStorage.setItem("aadrikaMenuEntries",JSON.stringify(entries));
@@ -473,12 +501,72 @@ function showDashboard(){
   <div class="card" onclick="openPage('expense')">🧾 Expense<br><b>${money(total("expense"))}</b></div>
   <div class="card" onclick="openPage('approval')">✅ Pending Approval<br><b>${pendingTotal()}</b></div>
  </div>
- <div class="section"><h3>Recent Entries</h3>${entryList(entries.slice(0,10))}</div>`;
+ <div class="section"><h3>Recent Entries</h3>${canSeeList()?entryList(entries.slice(0,10)):"<p>List shudhu Admin / Manager dekhte parbe.</p>"}</div>`;
 }
 function itemsHtml(e){
  if(e.items&&e.items.length)
   return e.items.map(it=>`${esc(it.paddy)}: ${it.qty} Quintal @ ${money(it.rate)} = <b>${money(it.amount)}</b><br>`).join("");
  return e.details?`${esc(e.details)}${e.qty?` | Quantity: ${e.qty} Quintal`:""}${e.rate?` | Rate: ${money(e.rate)}/Quintal`:""}<br>`:"";
+}
+function itemsText(e){
+ if(e.items&&e.items.length)
+  return e.items.map(it=>`${esc(it.paddy)} ${it.qty}Q @${money(it.rate)}`).join("<br>");
+ return esc(e.details||"");
+}
+function printBill(id){
+ const e=entries.find(x=>x.id===id);if(!e)return;
+ const titles={booking:"BOOKING BILL",purchase:"PURCHASE BILL",sell:"SELL BILL",
+  payment:"PAYMENT BILL",expense:"EXPENSE BILL"};
+ const party=parties.find(p=>p.name===e.party);
+ const items=(e.items&&e.items.length)?e.items:
+  [{paddy:e.details||e.party,qty:e.qty||0,rate:e.rate||0,amount:e.amount||0}];
+ const status=e.type==="booking"&&e.status==="Approved"?"Confirmed":e.status;
+ billPaper.innerHTML=`
+  <div class="center">🌾</div>
+  <h2>Aadrika Agro Trading</h2>
+  <div class="center">Paddy Trading</div>
+  <div class="dash"></div>
+  <div class="center"><b>${titles[e.type]||"BILL"}</b></div>
+  <div class="dash"></div>
+  Bill No : <b>${esc(e.no||"")}</b><br>
+  Date    : ${esc(e.date)}<br>
+  ${e.linkNo?`${e.type==="purchase"?"Booking No":"Purchase No"} : <b>${esc(e.linkNo)}</b><br>`:""}
+  ${e.type==="sell"?"Rice Mill":"Party"} : <b>${esc(e.party)}</b><br>
+  ${party&&party.phone?"Phone : "+esc(party.phone)+"<br>":""}
+  ${e.beneficiary?"Beneficiary : "+esc(e.beneficiary)+"<br>":""}
+  Status  : ${esc(status)}<br>
+  <div class="dash"></div>
+  <table>
+   <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead>
+   <tbody>${items.map(it=>`<tr>
+    <td>${esc(it.paddy)}</td>
+    <td class="num">${Number(it.qty||0).toFixed(2)}</td>
+    <td class="num">${num(it.rate)}</td>
+    <td class="num">${num(it.amount)}</td>
+   </tr>`).join("")}</tbody>
+   <tfoot>
+    <tr><td>Total Qty</td><td class="num">${Number(e.qty||0).toFixed(2)}</td><td></td><td></td></tr>
+    <tr><td><b>GRAND TOTAL</b></td><td></td><td></td>
+    <td class="num"><b>${num(e.amount)}</b></td></tr>
+   </tfoot>
+  </table>
+  <div class="dash"></div>
+  ${e.type==="booking"?`Loading : ${esc(e.loadingDate||"-")}<br>
+  Place   : ${esc(e.loadingPlace||"-")}<br>
+  Vehicle : ${esc(e.vehicle||"-")}<br>
+  Driver  : ${esc(e.driver||"-")}<br>
+  Labour  : ${esc((e.labours||[]).join(", ")||"-")}<br>`:""}
+  ${e.note?"Note : "+esc(e.note)+"<br>":""}
+  Entry By : ${esc(e.by)}<br>
+  <div class="dash"></div>
+  <div class="center">** Thank You **<br>Abar Ashben</div>`;
+ billOverlay.classList.remove("hidden");
+ document.body.classList.add("printing-bill");
+ window.scrollTo(0,0);
+}
+function closeBill(){
+ billOverlay.classList.add("hidden");
+ document.body.classList.remove("printing-bill");
 }
 function myWage(e){
  return myRole()==="labour"?Number(e.wage||0):Number(e.driverWage||0);
@@ -490,19 +578,18 @@ function showMyWork(){
   (role==="labour"?(e.labours||[]).includes(myName()):e.driver===myName()));
  const list=all.filter(e=>(e.loadingDate||e.date||"").slice(0,7)===salaryMonth);
  const workWage=list.reduce((s,e)=>s+myWage(e),0);
- const monthly=Number(users[currentUser].salary||0);
+ const totalQty=list.reduce((s,e)=>s+Number(e.qty||0),0);
  content.innerHTML=`
  <div class="section"><h3>💰 My Salary / Beton</h3>
   <label>Select Month</label>
   <input type="month" id="salaryMonthInput" value="${salaryMonth}"
    onchange="salaryMonth=this.value;showMyWork()">
   <div class="card-grid" style="margin-top:14px">
-   <div class="card">💵 Monthly Salary<br><b>${money(monthly)}</b></div>
-   <div class="card">🚛 Ei Maser Kajer Wage<br><b>${money(workWage)}</b></div>
-   <div class="card">✅ Mot Paona<br><b>${money(monthly+workWage)}</b></div>
+   <div class="card">✅ Ei Maser Mot Paona<br><b>${money(workWage)}</b></div>
    <div class="card">📅 Ei Mase Kaj<br><b>${list.length}</b></div>
+   ${role==="labour"?`<div class="card">🌾 Mot Quintal<br><b>${totalQty.toFixed(2)}</b></div>`:""}
   </div>
-  ${monthly?"":"<p>Monthly Salary ekhono Admin bosayni. Kajer Wage upore dekha jacche.</p>"}
+  <p>${role==="labour"?"Labour hisab: proti Quintal rate x mot Quintal":"Driver hisab: protidin rate x koydin"}</p>
  </div>
  <div class="section"><h3>${role==="labour"?"My Loading Work":"My Trips"} (${salaryMonth})</h3>
  ${list.length?list.map(e=>`<div class="item">
@@ -513,14 +600,82 @@ function showMyWork(){
   ${itemsHtml(e)}
   Vehicle: <b>${esc(e.vehicle||"-")}</b> | Driver: ${esc(e.driver||"-")}<br>
   Labour: ${esc((e.labours||[]).join(", ")||"-")}<br>
-  <b>Amar Wage: ${money(myWage(e))}</b>
+  ${role==="labour"
+   ?`<b>Amar Wage: ${money(e.labourRate)}/Quintal x ${e.qty} Quintal = ${money(e.wage)}</b>`
+   :`<b>Amar Wage: ${money(e.driverDaily)}/din x ${e.driverDays||1} din = ${money(e.driverWage)}</b>`}
  </div>`).join(""):"<p>Ei mase kono confirmed work nei.</p>"}
  </div>`;
+}
+function listSectionHtml(type){
+ const names={booking:"Booking",purchase:"Purchase",sell:"Sell"};
+ if(!canSeeList())
+  return `<div class="section"><h3>${names[type]} List</h3>
+  <p>🔒 Ei List shudhu Admin / Manager dekhte parbe.</p></div>`;
+ if(!listFrom){listFrom=today();listTo=today();}
+ return `<div class="section">
+  <h3 style="text-align:center;margin:0">Aadrika Agro Trading</h3>
+  <h4 style="text-align:center;margin:4px 0">${names[type]} List</h4>
+  <div class="no-print">
+   <div class="grid">
+    <div><label>Date From</label>
+    <input type="date" id="listFromInput" value="${listFrom}" onchange="listAll=false;listFrom=this.value;renderEntryTable('${type}')"></div>
+    <div><label>Date To</label>
+    <input type="date" id="listToInput" value="${listTo}" onchange="listAll=false;listTo=this.value;renderEntryTable('${type}')"></div>
+   </div>
+   <button class="gray" onclick="listAll=true;renderEntryTable('${type}')">📋 Show All Dates</button>
+   <button class="green" onclick="window.print()">🖨️ Print List</button>
+  </div>
+  <div id="entryTableBox"></div>
+ </div>`;
+}
+function renderEntryTable(type){
+ const box=document.getElementById("entryTableBox");
+ if(!box||!canSeeList())return;
+ const list=entries.filter(e=>e.type===type&&(listAll||(e.date>=listFrom&&e.date<=listTo)))
+  .sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
+ const tq=list.reduce((s,e)=>s+Number(e.qty||0),0);
+ const ta=list.reduce((s,e)=>s+Number(e.amount||0),0);
+ const extraHead=type==="booking"
+  ?"<th>Loading</th><th>Vehicle / Driver / Labour</th>"
+  :`<th>${type==="purchase"?"Booking No":"Purchase No"}</th>`;
+ const rows=list.map(e=>{
+  const status=e.type==="booking"&&e.status==="Approved"?"Confirmed":e.status;
+  const extra=type==="booking"
+   ?`<td>${esc(e.loadingDate||"-")}<br>${esc(e.loadingPlace||"-")}</td>
+     <td class="wrap">${esc(e.vehicle||"-")} ${money(e.vehicleFare)}<br>${esc(e.driver||"-")} ${money(e.driverWage)}<br>${esc((e.labours||[]).join(", ")||"-")} ${money(e.wage)}</td>`
+   :`<td>${esc(e.linkNo||"-")}</td>`;
+  return `<tr>
+   <td><b>${esc(e.no||"")}</b><br>${esc(e.date)}</td>
+   <td class="wrap"><b>${esc(e.party)}</b>${type==="sell"?" (Rice Mill)":""}<br>Entry: ${esc(e.by)}</td>
+   <td class="wrap">${itemsText(e)}</td>
+   <td class="num">${Number(e.qty||0).toFixed(2)}<br>Baki ${remainingQty(e)}</td>
+   <td class="num"><b>${money(e.amount)}</b></td>
+   <td>${esc(status)}</td>
+   ${extra}
+   <td class="no-print"><button class="small green" onclick="printBill(${e.id})">🧾 Bill</button>
+   ${isAdmin()&&e.status==="Approved"?`<button class="small gray" onclick="unapprove(${e.id})">↩️ Pending</button>`:""}
+   ${isAdmin()?`<button class="small red" onclick="deleteEntry(${e.id})">Delete</button>`:""}</td>
+  </tr>`;
+ }).join("");
+ box.innerHTML=`<p style="text-align:center"><b>${listAll?"Sob Date":listFrom+" to "+listTo}</b> | Mot ${list.length} ta</p>
+ <div class="table-wrap"><table class="compact">
+  <thead><tr>
+   <th>No / Date</th><th>Party</th><th>Paddy</th><th class="num">Quintal</th>
+   <th class="num">Amount</th><th>Status</th>${extraHead}<th class="no-print">Action</th>
+  </tr></thead>
+  <tbody>${rows||`<tr><td colspan="9">Ei date-e kono entry nei. Date bodle dekhun ba Show All chapin.</td></tr>`}</tbody>
+  <tfoot><tr>
+   <td colspan="3">Total</td>
+   <td class="num">${tq.toFixed(2)}</td>
+   <td class="num">${money(ta)}</td>
+   <td colspan="4"></td>
+  </tr></tfoot>
+ </table></div>`;
 }
 function showForm(type){
  const names={booking:"Booking",purchase:"Purchase",sell:"Sell"};
  content.innerHTML=`
- <div class="section">
+ <div class="section no-print">
   <h3>${names[type]} Entry</h3>
   <label>Date</label><input type="date" id="fDate" value="${today()}">
   ${type==="purchase"?`<label>Booking No *</label>
@@ -538,9 +693,9 @@ function showForm(type){
   <label>Note</label><textarea id="fNote" rows="2"></textarea>
   <button onclick="addEntry('${type}')">Save ${names[type]}</button>
  </div>
- <div class="section"><h3>${names[type]} List (Last 50)</h3>
- ${entryList(entries.filter(e=>e.type===type&&(!isLabourDriver()||e.by===myName())).slice(0,50))}</div>`;
+ ${listSectionHtml(type)}`;
  calcItems();
+ renderEntryTable(type);
 }
 function addEntry(type){
  if(isLabourDriver()&&type!=="purchase")
@@ -571,9 +726,12 @@ function addEntry(type){
   linkId:link?link.id:null,linkNo:link?link.no:"",
   loadingDate:isBooking?fLoadingDate.value:"",
   loadingPlace:isBooking?fLoadingPlace.value.trim():"",
-  vehicle:"",driver:"",labours:[],wage:0,driverWage:0,
+  vehicle:"",vehicleRate:0,vehicleFare:0,
+  driver:"",driverDaily:0,driverDays:1,driverWage:0,
+  labours:[],labourRate:0,wage:0,
   status:"Pending"};
  entries.unshift(entry);
+ listAll=false;listFrom=entry.date;listTo=entry.date;
  saveEntries();openPage(type);
  showMsg("⏳ "+entry.no+" Saved. Admin Approval baki ache, Approval page theke approve korun");
 }
@@ -597,7 +755,7 @@ function showPayment(){
   <label>Note</label><textarea id="fNote" rows="2"></textarea>
   <button onclick="addSimpleEntry('payment')">Save Payment</button>
  </div>
- <div class="section"><h3>Payment List (Last 50)</h3>${entryList(entries.filter(e=>e.type==="payment").slice(0,50))}</div>`;
+ <div class="section"><h3>Payment List (Last 50)</h3>${canSeeList()?entryList(entries.filter(e=>e.type==="payment").slice(0,50)):"<p>🔒 List shudhu Admin / Manager dekhte parbe.</p>"}</div>`;
 }
 function showExpense(){
  content.innerHTML=`
@@ -614,7 +772,7 @@ function showExpense(){
   <label>Note</label><textarea id="fNote" rows="2"></textarea>
   <button onclick="addSimpleEntry('expense')">Save Expense</button>
  </div>
- <div class="section"><h3>Expense List (Last 50)</h3>${entryList(entries.filter(e=>e.type==="expense").slice(0,50))}</div>`;
+ <div class="section"><h3>Expense List (Last 50)</h3>${canSeeList()?entryList(entries.filter(e=>e.type==="expense").slice(0,50)):"<p>🔒 List shudhu Admin / Manager dekhte parbe.</p>"}</div>`;
 }
 function addSimpleEntry(type){
  if(!fDate.value||!fParty.value||fParty.value==="__new__")return showMsg("❌ Select Date and Party/Head",false);
@@ -727,6 +885,20 @@ function sumParty(p,type,from,to){
   (!from||e.date>=from)&&(!to||e.date<=to))
   .reduce((s,e)=>s+Number(e.amount||0),0);
 }
+function calcTag(id){
+ const e=entries.find(x=>x.id===id);if(!e)return;
+ const q=Number(e.qty||0);
+ const vr=+document.getElementById("tagVehicleRate-"+id).value||0;
+ const dd=+document.getElementById("tagDriverDaily-"+id).value||0;
+ const days=+document.getElementById("tagDriverDays-"+id).value||0;
+ const lr=+document.getElementById("tagLabourRate-"+id).value||0;
+ const box=document.getElementById("tagTotal-"+id);
+ if(box)box.innerHTML=
+  "Gari Bhara: "+money(vr)+"/Quintal x "+q+" Quintal = <b>"+money(vr*q)+"</b><br>"+
+  "Driver Salary: "+money(dd)+"/din x "+days+" din = <b>"+money(dd*days)+"</b><br>"+
+  "Labour Salary: "+money(lr)+"/Quintal x "+q+" Quintal = <b>"+money(lr*q)+"</b><br>"+
+  "Mot Khoroch: <b>"+money(vr*q+dd*days+lr*q)+"</b>";
+}
 function tagHtml(e){
  return `<label>Tag Vehicle</label>
  <select id="tagVehicle-${e.id}" onchange="checkNewVehicle(this)">${vehicleOptions(e.vehicle)}</select>
@@ -735,13 +907,18 @@ function tagHtml(e){
   <input id="newVehicleName-${e.id}" placeholder="Enter vehicle number">
   <button type="button" class="green" onclick="saveInlineVehicle(${e.id})">Save New Vehicle</button>
  </div>
+ <label>Gari Bhara Rate ₹ / Quintal</label>
+ <input type="number" step="0.01" id="tagVehicleRate-${e.id}" min="0" value="${e.vehicleRate||""}" oninput="calcTag(${e.id})">
  <label>Tag Driver</label>
  <select id="tagDriver-${e.id}">${driverOptions(e.driver)}</select>
- <label>Driver Wage ₹</label>
- <input type="number" id="tagDriverWage-${e.id}" min="0" value="${e.driverWage||""}">
+ <label>Driver Salary ₹ / Din</label>
+ <input type="number" step="0.01" id="tagDriverDaily-${e.id}" min="0" value="${e.driverDaily||""}" oninput="calcTag(${e.id})">
+ <label>Koydin?</label>
+ <input type="number" step="1" id="tagDriverDays-${e.id}" min="0" value="${e.driverDays||1}" oninput="calcTag(${e.id})">
  <label>Tag Labour</label>${labourChecks(e)}
- <label>Labour Wage ₹</label>
- <input type="number" id="tagWage-${e.id}" min="0" value="${e.wage||""}">`;
+ <label>Labour Salary Rate ₹ / Quintal</label>
+ <input type="number" step="0.01" id="tagLabourRate-${e.id}" min="0" value="${e.labourRate||""}" oninput="calcTag(${e.id})">
+ <div class="item" id="tagTotal-${e.id}"></div>`;
 }
 function pendingMasterHtml(kind,list,label){
  const pending=list.map((x,i)=>({...x,i})).filter(x=>x.status==="Pending");
@@ -760,7 +937,7 @@ function pendingLabourHtml(){
  return `<div class="section"><h3>🧑‍🌾 Labour Pending Admin Approval</h3>
  ${pending.length?pending.map(([id,u])=>`<div class="item">
   <span class="badge">Labour</span> <span class="badge">Pending</span><br>
-  <b>${esc(u.name)}</b> | Monthly Salary: ${money(u.salary)}<br>
+  <b>${esc(u.name)}</b><br>
   Added By: ${esc(u.by||"-")}<br>
   ${isAdmin()?`<button class="small green" onclick="approveLabour('${id}')">✅ Approve Labour</button>
   <button class="small red" onclick="deleteLabour('${id}')">Delete</button>`:""}
@@ -801,6 +978,7 @@ function showApproval(){
  `<div class="section"><h3>✅ Pending Entry / Booking Confirmation</h3>
  ${isAdmin()?"":"<p>Shudhu Admin approve korte parbe.</p>"}
  ${pending.length?pending.map(e=>itemHtml(e,true)).join(""):"<p>No pending approval.</p>"}</div>`;
+ pending.filter(e=>e.type==="booking").forEach(e=>calcTag(e.id));
 }
 function approveStatement(id){
  if(!isAdmin())return;
@@ -821,13 +999,17 @@ function approve(id){
  if(e.type==="booking"){
   const v=document.getElementById("tagVehicle-"+id);
   const d=document.getElementById("tagDriver-"+id);
-  const w=document.getElementById("tagWage-"+id);
-  const dw=document.getElementById("tagDriverWage-"+id);
+  const q=Number(e.qty||0);
   e.vehicle=v&&v.value!=="__new__"?v.value:"";
+  e.vehicleRate=+document.getElementById("tagVehicleRate-"+id).value||0;
+  e.vehicleFare=e.vehicleRate*q;
   e.driver=d?d.value:"";
+  e.driverDaily=+document.getElementById("tagDriverDaily-"+id).value||0;
+  e.driverDays=+document.getElementById("tagDriverDays-"+id).value||0;
+  e.driverWage=e.driverDaily*e.driverDays;
   e.labours=[...document.querySelectorAll(".tagLabour-"+id+":checked")].map(c=>c.value);
-  e.wage=w?+w.value||0:0;
-  e.driverWage=dw?+dw.value||0:0;
+  e.labourRate=+document.getElementById("tagLabourRate-"+id).value||0;
+  e.wage=e.labourRate*q;
  }
  e.status="Approved";
  saveEntries();openPage("approval");
@@ -838,7 +1020,7 @@ function unapprove(id){
  const e=entries.find(x=>x.id===id);if(!e)return;
  if(!confirm((e.no||"")+" abar Pending kore Approval-e pathaben? Ledger theke sore jabe"))return;
  e.status="Pending";
- saveEntries();openPage("approval");
+ saveEntries();openPage(currentPage);
  showMsg("↩️ "+(e.no||"")+" Pending hoye Approval-e geche. Ledger theke sore geche");
 }
 function vchType(e){
@@ -1012,10 +1194,12 @@ function renderPL(){
  const sum=type=>ledgerEntries().filter(e=>e.type===type&&inRange(e))
   .reduce((s,e)=>s+Number(e.amount||0),0);
  const sales=sum("sell"),purchase=sum("purchase"),expense=sum("expense");
- const wage=ledgerEntries().filter(e=>e.type==="booking"&&inRange(e))
-  .reduce((s,e)=>s+Number(e.wage||0)+Number(e.driverWage||0),0);
+ const bookings=ledgerEntries().filter(e=>e.type==="booking"&&inRange(e));
+ const labourWage=bookings.reduce((s,e)=>s+Number(e.wage||0),0);
+ const driverWage=bookings.reduce((s,e)=>s+Number(e.driverWage||0),0);
+ const vehicleFare=bookings.reduce((s,e)=>s+Number(e.vehicleFare||0),0);
  const gross=sales-purchase;
- const net=gross-expense-wage;
+ const net=gross-expense-labourWage-driverWage-vehicleFare;
  plList.innerHTML=`<div class="table-wrap"><table class="pl">
   <thead><tr><th>Particulars</th><th class="num">Amount</th></tr></thead>
   <tbody>
@@ -1024,7 +1208,9 @@ function renderPL(){
    <tr><td><b>Gross Profit</b></td>
     <td class="num"><b class="${gross>=0?"profit":"loss"}">${num(gross)}</b></td></tr>
    <tr><td>Less: Indirect Expenses</td><td class="num">${num(expense)}</td></tr>
-   <tr><td>Less: Labour + Driver Wage</td><td class="num">${num(wage)}</td></tr>
+   <tr><td>Less: Labour Salary (Quintal hisabe)</td><td class="num">${num(labourWage)}</td></tr>
+   <tr><td>Less: Driver Salary (Din hisabe)</td><td class="num">${num(driverWage)}</td></tr>
+   <tr><td>Less: Gari Bhara (Quintal hisabe)</td><td class="num">${num(vehicleFare)}</td></tr>
   </tbody>
   <tfoot><tr>
    <td>${net>=0?"Net Profit":"Net Loss"}</td>
@@ -1045,13 +1231,15 @@ function itemHtml(e,approval){
  ${itemsHtml(e)}
  ${(e.type==="booking"||e.type==="purchase")&&e.qty?`Total Quantity: ${e.qty} Quintal | Baki: <b>${remainingQty(e)} Quintal</b><br>`:""}
  ${e.type==="booking"?`Loading: ${esc(e.loadingDate||"-")} | ${esc(e.loadingPlace||"-")}<br>
- Vehicle: ${esc(e.vehicle||"-")} | Driver: ${esc(e.driver||"-")} | Driver Wage: ${money(e.driverWage)}<br>
- Labour: ${esc((e.labours||[]).join(", ")||"-")} | Labour Wage: ${money(e.wage)}<br>`:""}
+ Vehicle: ${esc(e.vehicle||"-")} | Gari Bhara: ${money(e.vehicleRate)}/Quintal = <b>${money(e.vehicleFare)}</b><br>
+ Driver: ${esc(e.driver||"-")} | Driver Salary: ${money(e.driverDaily)}/din x ${e.driverDays||0} din = <b>${money(e.driverWage)}</b><br>
+ Labour: ${esc((e.labours||[]).join(", ")||"-")} | Labour Salary: ${money(e.labourRate)}/Quintal = <b>${money(e.wage)}</b><br>`:""}
  <b>Grand Total: ${money(e.amount)}</b> | Entry By: ${esc(e.by)}
  ${e.note?`<br>Note: ${esc(e.note)}`:""}
  ${approval&&isAdmin()&&e.type==="booking"?tagHtml(e):""}
  ${approval&&isAdmin()?
   `<br><button class="small green" onclick="approve(${e.id})">✅ ${e.type==="booking"?"Tag Kore Confirm Booking":"Approve"}</button>`:""}
+ <button class="small green" onclick="printBill(${e.id})">🧾 Bill Print</button>
  ${isAdmin()&&e.status==="Approved"?`<button class="small gray" onclick="unapprove(${e.id})">↩️ Pending Korun</button>`:""}
  ${isAdmin()?`<button class="small red" onclick="deleteEntry(${e.id})">Delete</button>`:""}
  </div>`;
@@ -1124,7 +1312,6 @@ function changeOwnPassword(){
 function showAdmin(){
  if(!isAdmin())return;
  const labours=Object.entries(users).filter(([id,u])=>u.role==="labour");
- const salaryUsers=Object.entries(users).filter(([id,u])=>u.role==="labour"||u.role==="driver");
  content.innerHTML=`<div class="section"><h3>🟢 Ke Ke Login Kore Ache</h3>
  <div id="presenceList"><p>Loading...</p></div>
  <button class="gray" onclick="loadPresence()">🔄 Refresh List</button></div>
@@ -1138,23 +1325,18 @@ function showAdmin(){
  <label>New Password</label><input id="resetPass" placeholder="Enter new password">
  <button onclick="adminResetPassword()">Set Password</button>
  <button class="gray" onclick="resetAllDefault()">Reset All Passwords to Default</button></div>
- <div class="section"><h3>💰 Labour / Driver Monthly Salary</h3>
- ${salaryUsers.length?salaryUsers.map(([id,u])=>`<div class="item">
-  <b>${esc(u.name)}</b> <span class="badge">${esc(u.role)}</span>
-  ${u.status==="Pending"?'<span class="badge">Pending Approval</span>':""}
-  <label>Monthly Salary ₹</label>
-  <input type="number" id="salary-${id}" min="0" value="${u.salary||""}" placeholder="Enter monthly salary">
-  <button class="small green" onclick="saveSalary('${id}')">Save Salary</button>
- </div>`).join(""):"<p>No labour/driver yet.</p>"}
+ <div class="section"><h3>💰 Salary Hisab</h3>
+ <p><b>Labour Salary:</b> proti Quintal rate x mot Quintal<br>
+ <b>Gari Bhara:</b> proti Quintal rate x mot Quintal<br>
+ <b>Driver Salary:</b> protidin rate x koydin<br><br>
+ Booking Confirm korar somoy Approval page-e rate bosalei mot hisab hoye jabe.</p>
  </div>
  <div class="section"><h3>🧑‍🌾 Labour Portal Login</h3>
  <label>Labour Name</label><input id="labourName" placeholder="Enter labour name">
  <label>Labour Password</label><input id="labourPass" placeholder="Enter labour password">
- <label>Labour Monthly Salary ₹</label><input type="number" id="labourSalary" min="0" placeholder="Enter monthly salary">
  <button onclick="addLabour()">Save Labour</button>
  ${labours.length?labours.map(([id,u])=>`<div class="item"><b>${esc(u.name)}</b>
   <span class="badge">${approved(u)?"Approved":"Pending Admin Approval"}</span>
-  <br>Monthly Salary: ${money(u.salary)}
   ${!approved(u)?`<br><button class="small green" onclick="approveLabour('${id}')">✅ Approve Labour</button>`:""}
   <br><button class="small red" onclick="deleteLabour('${id}')">Delete</button></div>`).join("")
   :"<p>No labour yet.</p>"}
@@ -1170,13 +1352,6 @@ function showAdmin(){
   :"<p>No vehicle yet.</p>"}
  </div>`+backupHtml();
  loadPresence();
-}
-function saveSalary(id){
- if(!isAdmin()||!users[id])return;
- const input=document.getElementById("salary-"+id);
- users[id].salary=+input.value||0;
- saveUsers();openPage("admin");
- showMsg("✅ Salary Saved: "+users[id].name+" = "+money(users[id].salary));
 }
 function addVehicle(){
  if(!vehicleName.value.trim())return showMsg("❌ Enter Vehicle Number",false);
@@ -1194,7 +1369,7 @@ function addLabour(){
   return showMsg("❌ This name already exists",false);
  const id="labour_"+Date.now();
  users[id]={name:labourName.value.trim(),password:labourPass.value.trim(),role:"labour",
-  salary:+labourSalary.value||0,status:"Pending",by:myName()};
+  status:"Pending",by:myName()};
  saveUsers();buildLoginUsers();openPage("admin");
  showMsg(pendingMsg("Labour",users[id].name));
 }
@@ -1246,8 +1421,8 @@ function pushDataNow(){
   lastSent = JSON.stringify(data);
   dbDoc.set(data).catch(e=>console.log("Sync error", e));
 }
-// Ekbare onek save holeo Firebase-e ekbar-i jabe, tai fast
 function queuePush(){
+  localVersion = Date.now();
   clearTimeout(pushTimer);
   pushTimer = setTimeout(()=>{ pushDeletedNow(); pushDataNow(); }, 400);
 }
