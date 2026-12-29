@@ -140,9 +140,7 @@ const myRole=()=>users[currentUser].role||"team";
 const isAdmin=()=>myRole()==="admin";
 const isLabourDriver=()=>myRole()==="labour"||myRole()==="driver";
 const approved=x=>!x.status||x.status==="Approved";
-// Ledger-e shudhu Approved entry jabe
 const ledgerEntries=()=>entries.filter(e=>e.status==="Approved");
-// Sob kichu Admin Approval: Admin korleo Pending thakbe
 const newStatus=()=>"Pending";
 function normalizeList(list){
  return (list||[]).map(x=>typeof x==="string"?{name:x,status:"Approved",by:""}:x);
@@ -1046,7 +1044,9 @@ function deleteEntry(id){
  if(!confirm("Delete this entry?"))return;
  if(!deletedIds.includes(id))deletedIds.push(id);
  entries=entries.filter(e=>e.id!==id);
- saveEntries();saveDeleted();openPage(currentPage);
+ saveDeleted();
+ if(window.pushDeleted)pushDeleted();
+ saveEntries();openPage(currentPage);
  showMsg("✅ Entry Deleted. Eta ar fire asbe na");
 }
 function backupHtml(){
@@ -1085,10 +1085,11 @@ function restoreBackup(){
    paddyNames=data.paddyNames||[];
    vehicles=data.vehicles||[];
    statementRequests=data.statementRequests||[];
-   deletedIds=data.deletedIds||[];
+   deletedIds=[...new Set([...deletedIds,...(data.deletedIds||[])])];
    entries=entries.filter(e=>!deletedIds.includes(e.id));
    normalizeAll();ensureNumbers();
-   saveAll();buildLoginUsers();openPage("dashboard");
+   saveAll();if(window.pushDeleted)pushDeleted();
+   buildLoginUsers();openPage("dashboard");
    showMsg("✅ Backup Restored");
   }catch(e){showMsg("❌ Wrong Backup File",false);}
  };
@@ -1200,7 +1201,7 @@ function resetAllDefault(){
  });
  saveUsers();showMsg("✅ All Passwords Reset to Default");
 }
-// ===== Firebase Sync + Presence =====
+// ===== Firebase Sync + Presence + Delete Lock =====
 firebase.initializeApp({
   apiKey: "AIzaSyA_nB02bCGJaXYBkQ8KWB1DrkL7WsYQ8yA",
   authDomain: "aadrika-agro-trading-72ef5.firebaseapp.com",
@@ -1211,6 +1212,7 @@ firebase.initializeApp({
 });
 const fsdb = firebase.firestore();
 const dbDoc = fsdb.collection("aadrika").doc("main");
+const deletedDoc = fsdb.collection("aadrika").doc("deleted");
 let lastSent = "", syncReady = false, localVersion = 0;
 function hasData(d){
   return ((d.entries||[]).length + (d.parties||[]).length +
@@ -1219,17 +1221,42 @@ function hasData(d){
     (d.statementRequests||[]).length +
     Object.values(d.users||{}).filter(u=>u.role==="labour").length) > 0;
 }
+function pushDeleted(){
+  deletedDoc.set({ids: deletedIds}).catch(e=>console.log("Delete sync error", e));
+}
+window.pushDeleted = pushDeleted;
 function pushData(){
   if(!syncReady) return;
+  entries = entries.filter(e=>!deletedIds.includes(e.id));
   localVersion = Date.now();
   const data = {users, entries, parties, riceMills, beneficiaries, paddyNames, vehicles, statementRequests, deletedIds, _v: localVersion};
   lastSent = JSON.stringify(data);
   dbDoc.set(data).catch(e=>console.log("Sync error", e));
 }
 const _saveAll = saveAll;
-saveUsers = saveEntries = saveParties = saveRiceMills = saveBeneficiaries = savePaddy = saveVehicles = saveStatementRequests = saveDeleted =
+saveUsers = saveEntries = saveParties = saveRiceMills = saveBeneficiaries = savePaddy = saveVehicles = saveStatementRequests =
 function(){ _saveAll(); pushData(); };
-saveAll = function(){ _saveAll(); pushData(); };
+saveDeleted = function(){ _saveAll(); pushDeleted(); pushData(); };
+saveAll = function(){ _saveAll(); pushDeleted(); pushData(); };
+// Delete lock: alada doc, purono version eta chhote pare na
+deletedDoc.onSnapshot(snap=>{
+  if(!snap.exists){
+    if(deletedIds.length) pushDeleted();
+    return;
+  }
+  const ids = snap.data().ids || [];
+  const before = deletedIds.length;
+  deletedIds = [...new Set([...deletedIds, ...ids])];
+  const hadDeleted = entries.some(e=>deletedIds.includes(e.id));
+  entries = entries.filter(e=>!deletedIds.includes(e.id));
+  _saveAll();
+  if(deletedIds.length !== before) pushDeleted();
+  if(hadDeleted){
+    if(syncReady) pushData();
+    const typing = ["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName);
+    if(currentUser && !typing) openPage(currentPage);
+  }
+}, e=>console.log("Delete sync error", e));
 dbDoc.onSnapshot(snap=>{
   const local = {users, entries, parties, riceMills, beneficiaries, paddyNames, vehicles, statementRequests};
   if(!snap.exists){
@@ -1239,11 +1266,15 @@ dbDoc.onSnapshot(snap=>{
   }
   const d = snap.data();
   syncReady = true;
-  if(d._v && d._v < localVersion) return;
+  deletedIds = [...new Set([...(deletedIds||[]), ...(d.deletedIds||[])])];
+  if(d._v && d._v < localVersion){
+    // Purono data eleo delete lock diye entry bad diye abar pathiye dao
+    if((d.entries||[]).some(e=>deletedIds.includes(e.id))) pushData();
+    return;
+  }
   if(JSON.stringify(d) === lastSent) return;
   if(d._v) localVersion = Math.max(localVersion, d._v);
   if(!hasData(d) && hasData(local) && !d._v){ pushData(); return; }
-  deletedIds = [...new Set([...(deletedIds||[]), ...(d.deletedIds||[])])];
   users = d.users || users;
   entries = (d.entries || []).filter(e=>!deletedIds.includes(e.id));
   parties = d.parties || [];
