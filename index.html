@@ -2,225 +2,195 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aadrika Agro Trading</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aadrika Management</title>
 <style>
-*{box-sizing:border-box;font-family:sans-serif}
-body{margin:0;background:#FFF3E0;color:#4E2600}
-header{background:#E65100;color:#fff;padding:14px;display:flex;gap:12px;align-items:center}
-header b{font-size:20px}
-#menuBtn{background:#BF360C;color:#fff;border:0;font-size:22px;padding:6px 12px;border-radius:8px}
-#menu{display:none;background:#F57C00;padding:10px}
-#menu button{display:block;width:100%;text-align:left;background:#FFE0B2;border:0;padding:12px;margin:6px 0;border-radius:8px;font-size:16px}
-main{padding:14px;max-width:800px;margin:auto}
-.card{background:#fff;border:2px solid #FFB74D;border-radius:12px;padding:14px;margin:12px 0}
-input,select,textarea{width:100%;padding:11px;margin:6px 0;border:1px solid #FFB74D;border-radius:8px;font-size:16px}
-.btn{background:#E65100;color:#fff;border:0;padding:12px 18px;border-radius:8px;font-size:16px;width:100%;margin-top:8px}
-.small{background:#F57C00}
-table{width:100%;border-collapse:collapse;background:#fff}
-td,th{border:1px solid #FFCC80;padding:8px;text-align:left}
-.pending{color:#E65100;font-weight:bold}.ok{color:green;font-weight:bold}
-#bill{background:#fff;width:300px;margin:auto;padding:16px;text-align:center;font-family:monospace}
-@media print{body>*{display:none}#billWrap{display:block!important}}
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f2f4f7;padding:15px}
+.box{max-width:520px;margin:30px auto;background:#fff;padding:22px;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.12)}
+h2{text-align:center;margin:5px 0 20px}
+label{font-weight:bold;display:block;margin-top:14px}
+select,input{width:100%;padding:13px;margin-top:6px;border:1px solid #ccc;border-radius:10px;font-size:16px}
+button{width:100%;padding:14px;margin-top:16px;border:0;border-radius:10px;background:#1677ff;color:#fff;font-size:16px;font-weight:bold;cursor:pointer}
+button.red{background:#e53935}
+button.green{background:#16a34a}
+button.gray{background:#555}
+.msg{text-align:center;margin-top:12px;font-weight:bold}
+.hidden{display:none}
+.card{background:#eef5ff;padding:15px;border-radius:12px;margin-top:15px}
+hr{margin:25px 0;border:0;border-top:1px solid #ddd}
 </style>
 </head>
 <body>
-<header><button id="menuBtn" onclick="toggleMenu()">☰</button><div>🌾 <b>Aadrika Agro Trading</b><br><small id="who">Login করুন</small></div></header>
-<nav id="menu"></nav>
-<main id="app"></main>
-<div id="billWrap" style="display:none"></div>
+
+<div class="box" id="loginBox">
+  <h2>🔐 Login</h2>
+
+  <label>User নির্বাচন করুন</label>
+  <select id="loginUser">
+    <option value="admin">Admin</option>
+    <option value="manager">Manager</option>
+    <option value="amlaboti">Amlaboti Team</option>
+    <option value="babuibasa">Babuibasa Team</option>
+    <option value="d1">Driver D1</option>
+    <option value="d2">Driver D2</option>
+  </select>
+
+  <label>Password</label>
+  <input type="password" id="loginPass" placeholder="Password দিন">
+
+  <button onclick="login()">Login করুন</button>
+  <div class="msg" id="loginMsg"></div>
+</div>
+
+<div class="box hidden" id="dashboardBox">
+  <h2 id="welcome"></h2>
+
+  <div class="card">
+    <b>আপনি সফলভাবে Login করেছেন ✅</b>
+    <p id="roleText"></p>
+  </div>
+
+  <hr>
+  <h3>🔑 নিজের Password Change করুন</h3>
+  <label>পুরনো Password</label>
+  <input type="password" id="oldPass">
+  <label>নতুন Password</label>
+  <input type="password" id="newPass">
+  <button class="green" onclick="changeOwnPassword()">Password Change করুন</button>
+
+  <div id="adminPanel" class="hidden">
+    <hr>
+    <h3>👑 Admin Panel</h3>
+    <p>কারো Password ভুলে গেলে এখান থেকে নতুন Password সেট করে দিন।</p>
+
+    <label>User নির্বাচন করুন</label>
+    <select id="resetUser">
+      <option value="manager">Manager</option>
+      <option value="amlaboti">Amlaboti Team</option>
+      <option value="babuibasa">Babuibasa Team</option>
+      <option value="d1">Driver D1</option>
+      <option value="d2">Driver D2</option>
+    </select>
+
+    <label>নতুন Password</label>
+    <input type="text" id="resetPass" placeholder="নতুন Password লিখুন">
+    <button onclick="adminResetPassword()">Password সেট করুন</button>
+
+    <button class="gray" onclick="resetAllDefault()">সব Password Default করে দিন</button>
+  </div>
+
+  <div class="msg" id="dashMsg"></div>
+  <button class="red" onclick="logout()">Logout</button>
+</div>
 
 <script>
-let user=null;
-let db=JSON.parse(localStorage.getItem('aadrika')||'null')||{
- parties:[{name:'Demo Party',ben:'Demo Party',addr:'Raghunathpur',phone:'9000000000'}],
- paddy:['সাধারণ ধান','মিনিকিট'],mills:['Demo Mill'],vehicles:[{no:'WB-00-0000',driver:'Demo Driver'}],
- bookings:[],purchases:[],sells:[],payments:[],expenses:[]
+const defaultUsers = {
+  admin:     {name:"Admin",         password:"Aadrika@2312"},
+  manager:   {name:"Manager",       password:"Ashok@12"},
+  amlaboti:  {name:"Amlaboti Team", password:"LTA@0000"},
+  babuibasa: {name:"Babuibasa Team",password:"LTB@0000"},
+  d1:        {name:"Driver D1",     password:"D1@0000"},
+  d2:        {name:"Driver D2",     password:"D2@0000"}
 };
-const save=()=>localStorage.setItem('aadrika',JSON.stringify(db));
-const $=id=>document.getElementById(id);
-const today=()=>new Date().toISOString().slice(0,10);
-function toggleMenu(){$('menu').style.display=$('menu').style.display=='block'?'none':'block'}
-function setMenu(){
- let items=['Dashboard','Booking','Purchase','Sell','Parties','Payment','Expense','Approval','Day Book','Statement','Stock','Settings','Logout'];
- if(user&&(user.role=='Labour'||user.role=='Driver')) items=['Dashboard','Booking','Purchase','Statement','Logout'];
- $('menu').innerHTML=items.map(x=>`<button onclick="page('${x}')">${x}</button>`).join('');
+
+let users = JSON.parse(localStorage.getItem("aadrikaUsers")) || structuredClone(defaultUsers);
+let currentUser = null;
+
+function saveUsers(){
+  localStorage.setItem("aadrikaUsers", JSON.stringify(users));
 }
-function loginPage(){
- $('app').innerHTML=`<div class="card"><h2>Login</h2>
- <select id="role"><option>Admin</option><option>Manager</option><option>Amlaboti Team</option><option>Babuibasa Team</option><option>Driver</option></select>
- <input id="name" placeholder="Driver হলে নাম লিখুন">
- <input id="pass" type="password" placeholder="Password">
- <button class="btn" onclick="doLogin()">Login</button></div>`;
+
+function login(){
+  const id = document.getElementById("loginUser").value;
+  const pass = document.getElementById("loginPass").value;
+  const msg = document.getElementById("loginMsg");
+
+  if(users[id].password === pass){
+    currentUser = id;
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("dashboardBox").classList.remove("hidden");
+    document.getElementById("welcome").innerText = "স্বাগতম, " + users[id].name;
+    document.getElementById("roleText").innerText = "User: " + users[id].name;
+
+    if(id === "admin"){
+      document.getElementById("adminPanel").classList.remove("hidden");
+    }else{
+      document.getElementById("adminPanel").classList.add("hidden");
+    }
+    msg.innerText = "";
+  }else{
+    msg.style.color = "red";
+    msg.innerText = "❌ ভুল Password";
+  }
 }
-function doLogin(){
- if(!$('pass').value) return alert('Password মাস্ট');
- let r=$('role').value;
- user={role:(r.includes('Team')?'Labour':r),name:r=='Driver'?$('name').value:r};
- if(r=='Driver'&&!user.name) return alert('Driver-এর নাম লিখুন');
- $('who').innerText=user.name+' ('+user.role+')'; setMenu(); page('Dashboard');
+
+function changeOwnPassword(){
+  const oldPass = document.getElementById("oldPass").value;
+  const newPass = document.getElementById("newPass").value.trim();
+  const msg = document.getElementById("dashMsg");
+
+  if(users[currentUser].password !== oldPass){
+    msg.style.color="red";
+    msg.innerText="❌ পুরনো Password ভুল";
+    return;
+  }
+  if(newPass.length < 4){
+    msg.style.color="red";
+    msg.innerText="❌ নতুন Password কমপক্ষে ৪ অক্ষরের দিন";
+    return;
+  }
+
+  users[currentUser].password = newPass;
+  saveUsers();
+  document.getElementById("oldPass").value="";
+  document.getElementById("newPass").value="";
+  msg.style.color="green";
+  msg.innerText="✅ Password Change হয়ে গেছে";
 }
-function page(p){
- toggleMenu(); $('menu').style.display='none';
- if(p=='Logout'){user=null;$('who').innerText='Login করুন';$('menu').innerHTML='';return loginPage()}
- if(p=='Dashboard') return dash();
- if(p=='Booking') return booking();
- if(p=='Purchase') return purchase();
- if(p=='Sell') return sell();
- if(p=='Parties') return parties();
- if(p=='Payment') return payment();
- if(p=='Expense') return expense();
- if(p=='Approval') return approval();
- if(p=='Day Book') return daybook();
- if(p=='Statement') return statement();
- if(p=='Stock') return stock();
- if(p=='Settings') return settings();
+
+function adminResetPassword(){
+  if(currentUser !== "admin") return;
+
+  const id = document.getElementById("resetUser").value;
+  const newPass = document.getElementById("resetPass").value.trim();
+  const msg = document.getElementById("dashMsg");
+
+  if(newPass.length < 4){
+    msg.style.color="red";
+    msg.innerText="❌ নতুন Password কমপক্ষে ৪ অক্ষরের দিন";
+    return;
+  }
+
+  users[id].password = newPass;
+  saveUsers();
+  document.getElementById("resetPass").value="";
+  msg.style.color="green";
+  msg.innerText="✅ " + users[id].name + "-এর নতুন Password সেট হয়ে গেছে: " + newPass;
 }
-function dash(){
- let pend=[...db.bookings,...db.purchases,...db.sells,...db.payments].filter(x=>x.status=='Pending').length;
- $('app').innerHTML=`<div class="card"><h2>Dashboard</h2>
- <p>আজকের Booking: <b>${db.bookings.filter(x=>x.date==today()).length}</b></p>
- <p>Pending Approval: <b>${pend}</b></p>
- <p>Purchase: <b>${db.purchases.length}</b> | Sell: <b>${db.sells.length}</b></p>
- ${user.role=='Admin'?'<p>লাভের হিসাব শুধু Admin দেখবে</p>':''}</div>`;
+
+function resetAllDefault(){
+  if(currentUser !== "admin") return;
+  if(!confirm("সব Password Default করে দেবেন?")) return;
+
+  users = structuredClone(defaultUsers);
+  saveUsers();
+  const msg = document.getElementById("dashMsg");
+  msg.style.color="green";
+  msg.innerText="✅ সব Password Default হয়ে গেছে";
 }
-function opts(a){return a.map(x=>`<option>${x}</option>`).join('')}
-function booking(){
- let list=db.bookings.filter(x=>user.role=='Admin'||x.date==today());
- $('app').innerHTML=`<div class="card"><h2>Booking</h2>
- <input type="date" id="date" value="${today()}">
- <select id="party" onchange="partyInfo()">${opts(db.parties.map(x=>x.name))}</select><div id="pinfo"></div>
- <select id="paddy1">${opts(db.paddy)}</select><input id="kg1" type="number" placeholder="ধান ১ kg">
- <select id="paddy2"><option value="">ধান ২ নেই</option>${opts(db.paddy)}</select><input id="kg2" type="number" placeholder="ধান ২ kg">
- <input id="addr" placeholder="লোডের ঠিকানা">
- <button class="btn" onclick="addBooking()">Booking করুন</button></div>
- <div class="card"><h3>Booking List</h3>${list.map((x,i)=>`<p>#${x.no} ${x.date} ${x.party} ${x.paddy1} ${x.kg1}kg <span class="${x.status=='Pending'?'pending':'ok'}">${x.status}</span><br>Tag: ${x.tag||'হয়নি'} ${user.role=='Manager'&&x.status=='Approved'?`<button onclick="tagBooking(${db.bookings.indexOf(x)})">Labour/Driver/Vehicle Tag</button>`:''}</p>`).join('')||'নেই'}</div>`;
- partyInfo();
+
+function logout(){
+  currentUser = null;
+  document.getElementById("loginPass").value="";
+  document.getElementById("dashMsg").innerText="";
+  document.getElementById("dashboardBox").classList.add("hidden");
+  document.getElementById("loginBox").classList.remove("hidden");
 }
-function partyInfo(){let p=db.parties.find(x=>x.name==$('party').value);if(p)$('pinfo').innerText=p.phone+' | '+p.addr}
-function addBooking(){
- db.bookings.push({no:db.bookings.length+1,date:$('date').value,party:$('party').value,paddy1:$('paddy1').value,kg1:+$('kg1').value,paddy2:$('paddy2').value,kg2:+$('kg2').value,addr:$('addr').value,status:'Pending',by:user.name});
- save();alert('Pending Approval');booking();
-}
-function tagBooking(i){
- let t=prompt('Labour Team: Amlaboti Team / Babuibasa Team');let v=prompt('Vehicle No.');let d=prompt('Driver নাম');
- db.bookings[i].tag=t+' | '+v+' | '+d;save();booking();
-}
-function purchase(){
- $('app').innerHTML=`<div class="card"><h2>Purchase</h2>
- <input id="bno" type="number" placeholder="Booking No. মাস্ট"><button class="btn small" onclick="findBooking()">Details আনুন</button><div id="binfo"></div>
- <select id="ppaddy">${opts(db.paddy)}</select><input id="weight" type="number" placeholder="আসল Weight kg"><input id="rate" type="number" placeholder="দাম / kg">
- <button class="btn small" onclick="addRow('prows')">+ আরও ধান Add</button><div id="prows"></div>
- <input id="fare" type="number" placeholder="গাড়ি ভাড়া"><input id="labour" type="number" placeholder="Labour মজুরি"><input id="unload" type="number" placeholder="Mill Unloading খরচ">
- <button class="btn" onclick="addPurchase()">Purchase Save</button></div>
- <div class="card">${db.purchases.map((x,i)=>`<p>Purchase #${x.no} Booking #${x.bno} ${x.party} মোট ₹${x.total} <b>${x.status}</b> ${x.status=='Approved'?`<button onclick="printBill(${i})">ছোট রোলে Print</button>`:''}</p>`).join('')}</div>`;
-}
-let curBooking=null;
-function findBooking(){curBooking=db.bookings.find(x=>x.no==$('bno').value);$('binfo').innerText=curBooking?curBooking.party+' | '+curBooking.paddy1+' '+curBooking.kg1+'kg | '+curBooking.addr:'Booking পাওয়া যায়নি'}
-function addRow(id){$(id).innerHTML+=`<select class="rp">${opts(db.paddy)}</select><input class="rw" type="number" placeholder="Weight kg"><input class="rr" type="number" placeholder="দাম / kg">`}
-function rowsTotal(mainP,mainW,mainR){
- let items=[{paddy:mainP,weight:+mainW,rate:+mainR}];
- document.querySelectorAll('.rp').forEach((e,i)=>items.push({paddy:e.value,weight:+document.querySelectorAll('.rw')[i].value,rate:+document.querySelectorAll('.rr')[i].value}));
- return {items,total:items.reduce((s,x)=>s+x.weight*x.rate,0)};
-}
-function addPurchase(){
- if(!curBooking) return alert('আগে Booking No. দিন');
- let r=rowsTotal($('ppaddy').value,$('weight').value,$('rate').value);
- db.purchases.push({no:db.purchases.length+1,bno:curBooking.no,party:curBooking.party,date:today(),items:r.items,total:r.total,fare:+$('fare').value,labour:+$('labour').value,unload:+$('unload').value,status:'Pending'});
- save();alert('Pending Approval');purchase();
-}
-function printBill(i){
- let x=db.purchases[i];
- $('billWrap').innerHTML=`<div id="bill">🌾<br><b>Aadrika Agro Trading</b><hr>
- Booking No: ${x.bno}<br>Party: ${x.party}<br>Date: ${x.date}<hr>
- ${x.items.map(y=>`${y.paddy} ${y.weight}kg x ₹${y.rate} = ₹${y.weight*y.rate}<br>`).join('')}
- <hr><b>Total: ₹${x.total}</b><br><br><br>Signature: __________</div>`;
- $('billWrap').style.display='block';window.print();
-}
-function sell(){
- $('app').innerHTML=`<div class="card"><h2>Sell</h2>
- <input id="pno" type="number" placeholder="Purchase No.">
- <select id="mill">${opts(db.mills)}</select>
- <select id="veh" onchange="vehInfo()">${opts(db.vehicles.map(x=>x.no))}</select><div id="vinfo"></div>
- <select id="spaddy">${opts(db.paddy)}</select><input id="sweight" type="number" placeholder="Weight kg"><input id="srate" type="number" placeholder="দাম / kg">
- <button class="btn small" onclick="addRow('srows')">+ আরও ধান Add</button><div id="srows"></div>
- <button class="btn" onclick="addSell()">Sell Save</button></div>
- <div class="card">${db.sells.map(x=>`<p>Sell #${x.no} ${x.mill} মোট ₹${x.total} <b>${x.status}</b></p>`).join('')}</div>`;vehInfo();
-}
-function vehInfo(){let v=db.vehicles.find(x=>x.no==$('veh').value);if(v)$('vinfo').innerText='Driver: '+v.driver}
-function addSell(){
- if(user.role!='Manager') return alert('Sell শুধু Manager Add করবে');
- let r=rowsTotal($('spaddy').value,$('sweight').value,$('srate').value);
- db.sells.push({no:db.sells.length+1,pno:$('pno').value,mill:$('mill').value,veh:$('veh').value,date:today(),items:r.items,total:r.total,status:'Pending'});
- save();alert('Pending Approval');sell();
-}
-function parties(){
- $('app').innerHTML=`<div class="card"><h2>Party Add</h2>
- <input id="pname" placeholder="Party Name"><input id="ben" placeholder="Beneficiary Name (English)">
- <input id="paddr" placeholder="Address"><input id="phone" placeholder="Contact No.">
- <button class="btn" onclick="db.parties.push({name:pname.value,ben:ben.value,addr:paddr.value,phone:phone.value});save();parties()">Add করুন</button></div>
- <div class="card">${db.parties.map(x=>`<p><b>${x.name}</b><br>${x.ben} | ${x.phone}<br>${x.addr}</p>`).join('')}</div>`;
-}
-function payment(){
- $('app').innerHTML=`<div class="card"><h2>Payment</h2>
- <input type="date" id="paydate" value="${today()}">
- <select id="ptype"><option>Paddy Party</option><option>Driver</option><option>Labour Team</option><option>Mill</option></select>
- <select id="paidto">${opts(db.parties.map(x=>x.name))}</select>
- <input id="amt" type="number" placeholder="Amount">
- <select id="mode"><option>Cash</option><option>Bank</option></select>
- <input id="utr" placeholder="Bank / Cheque / UTR No.">
- <input id="against" placeholder="Against Bill"><textarea id="narr" placeholder="Narration"></textarea>
- <input type="file" accept="image/*">
- <button class="btn" onclick="addPayment()">Payment Save</button></div>
- <div class="card">${db.payments.map(x=>`<p>${x.date} ${x.paidto} ₹${x.amt} ${x.mode} <b>${x.status}</b></p>`).join('')}</div>`;
-}
-function addPayment(){db.payments.push({date:$('paydate').value,type:$('ptype').value,paidto:$('paidto').value,amt:+$('amt').value,mode:$('mode').value,utr:$('utr').value,against:$('against').value,narr:$('narr').value,status:'Pending'});save();alert('Pending Approval');payment()}
-function expense(){
- $('app').innerHTML=`<div class="card"><h2>Expense</h2>
- <select id="etype"><option>Labour</option><option>Transport</option></select>
- <input id="ename" placeholder="কার নামে"><select id="ekind"><option>খরচা</option><option>বেতন</option></select>
- <input id="eamt" type="number" placeholder="কত Payment দেওয়া হলো">
- <button class="btn" onclick="db.expenses.push({date:today(),type:etype.value,name:ename.value,kind:ekind.value,amt:+eamt.value,status:'Pending'});save();expense()">Save</button></div>
- <div class="card">${db.expenses.map(x=>`<p>${x.date} ${x.type} ${x.name} ${x.kind} ₹${x.amt} <b>${x.status}</b></p>`).join('')}</div>`;
-}
-function approval(){
- if(user.role!='Admin'){$('app').innerHTML='<div class="card">Approval শুধু Admin দেবে</div>';return}
- let all=[['bookings','Booking'],['purchases','Purchase'],['sells','Sell'],['payments','Payment'],['expenses','Expense']];
- $('app').innerHTML='<div class="card"><h2>Approval</h2>'+all.map(([k,label])=>
-  db[k].map((x,i)=>x.status=='Pending'?`<p>${label} #${x.no||i+1} ${x.party||x.paidto||x.name||''} ₹${x.total||x.amt||''}
-  <button onclick="db.${k}[${i}].status='Approved';save();approval()">Approve</button>
-  <button onclick="db.${k}[${i}].status='Rejected';save();approval()">Reject</button></p>`:'').join('')
- ).join('')+'</div>';
-}
-function daybook(){
- let rows=[...db.purchases.map(x=>[x.date,'Purchase',x.party,x.total]),...db.sells.map(x=>[x.date,'Sell',x.mill,x.total]),...db.payments.map(x=>[x.date,'Payment',x.paidto,x.amt])];
- $('app').innerHTML=`<div class="card"><h2>Day Book</h2><table><tr><th>তারিখ</th><th>ধরন</th><th>নাম</th><th>টাকা</th></tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
-}
-function statement(){
- $('app').innerHTML=`<div class="card"><h2>Statement / Ledger</h2>
- <select id="sname">${opts([...db.parties.map(x=>x.name),...db.mills,'Amlaboti Team','Babuibasa Team'])}</select>
- <button class="btn" onclick="showLedger()">দেখুন</button><div id="ledger"></div></div>`;
-}
-function showLedger(){
- let n=$('sname').value,bal=0,html='';
- db.purchases.filter(x=>x.party==n&&x.status=='Approved').forEach(x=>{bal+=x.total;html+=`<p>${x.date} Purchase ₹${x.total}</p>`});
- db.payments.filter(x=>x.paidto==n&&x.status=='Approved').forEach(x=>{bal-=x.amt;html+=`<p>${x.date} Payment ₹${x.amt}</p>`});
- $('ledger').innerHTML=html+`<hr><b>বাকি/পাওনা: ₹${bal}</b>`;
-}
-function stock(){
- let s={};
- db.purchases.filter(x=>x.status=='Approved').forEach(x=>x.items.forEach(y=>s[y.paddy]=(s[y.paddy]||0)+y.weight));
- db.sells.filter(x=>x.status=='Approved').forEach(x=>x.items.forEach(y=>s[y.paddy]=(s[y.paddy]||0)-y.weight));
- $('app').innerHTML=`<div class="card"><h2>Stock</h2>${Object.entries(s).map(([k,v])=>`<p>${k}: <b>${v} kg</b></p>`).join('')||'Stock নেই'}</div>`;
-}
-function settings(){
- $('app').innerHTML=`<div class="card"><h2>Settings, Manager সেট করবে</h2>
- <input id="newpaddy" placeholder="নতুন ধানের নাম"><button class="btn small" onclick="db.paddy.push(newpaddy.value);save();settings()">ধান Add</button>
- <input id="newmill" placeholder="নতুন Mill"><button class="btn small" onclick="db.mills.push(newmill.value);save();settings()">Mill Add</button>
- <input id="newveh" placeholder="গাড়ির নম্বর"><input id="newdriver" placeholder="Driver নাম">
- <button class="btn small" onclick="db.vehicles.push({no:newveh.value,driver:newdriver.value});save();settings()">গাড়ি Add</button></div>`;
-}
-loginPage();
+
+document.getElementById("loginPass").addEventListener("keydown", function(e){
+  if(e.key === "Enter") login();
+});
 </script>
 </body>
 </html>
