@@ -176,16 +176,33 @@ function remainingQty(e){
  if(!child)return Number(e.qty||0);
  return Math.max(0,Number(e.qty||0)-linkedQty(e.id,child));
 }
-function saveUsers(){localStorage.setItem("aadrikaUsers",JSON.stringify(users));}
-function saveEntries(){localStorage.setItem("aadrikaMenuEntries",JSON.stringify(entries));}
-function saveParties(){localStorage.setItem("aadrikaParties",JSON.stringify(parties));}
-function saveRiceMills(){localStorage.setItem("aadrikaRiceMills",JSON.stringify(riceMills));}
-function saveBeneficiaries(){localStorage.setItem("aadrikaBeneficiaries",JSON.stringify(beneficiaries));}
-function savePaddy(){localStorage.setItem("aadrikaPaddyNames",JSON.stringify(paddyNames));}
-function saveVehicles(){localStorage.setItem("aadrikaVehicles",JSON.stringify(vehicles));}
-function saveStatementRequests(){localStorage.setItem("aadrikaStatementRequests",JSON.stringify(statementRequests));}
-function saveDeleted(){localStorage.setItem("aadrikaDeletedIds",JSON.stringify(deletedIds));}
-function saveAll(){saveUsers();saveEntries();saveParties();saveRiceMills();saveBeneficiaries();savePaddy();saveVehicles();saveStatementRequests();saveDeleted();}
+// Local save: sorasori localStorage, kono ghurpak nei
+function saveLocal(){
+ localStorage.setItem("aadrikaUsers",JSON.stringify(users));
+ localStorage.setItem("aadrikaMenuEntries",JSON.stringify(entries));
+ localStorage.setItem("aadrikaParties",JSON.stringify(parties));
+ localStorage.setItem("aadrikaRiceMills",JSON.stringify(riceMills));
+ localStorage.setItem("aadrikaBeneficiaries",JSON.stringify(beneficiaries));
+ localStorage.setItem("aadrikaPaddyNames",JSON.stringify(paddyNames));
+ localStorage.setItem("aadrikaVehicles",JSON.stringify(vehicles));
+ localStorage.setItem("aadrikaStatementRequests",JSON.stringify(statementRequests));
+ localStorage.setItem("aadrikaDeletedIds",JSON.stringify(deletedIds));
+}
+let syncPush=null,syncPushDeleted=null;
+function saveAll(){
+ saveLocal();
+ if(syncPushDeleted)syncPushDeleted();
+ if(syncPush)syncPush();
+}
+function saveUsers(){saveAll();}
+function saveEntries(){saveAll();}
+function saveParties(){saveAll();}
+function saveRiceMills(){saveAll();}
+function saveBeneficiaries(){saveAll();}
+function savePaddy(){saveAll();}
+function saveVehicles(){saveAll();}
+function saveStatementRequests(){saveAll();}
+function saveDeleted(){saveAll();}
 function showMsg(t,ok=true){appMsg.style.color=ok?"green":"red";appMsg.innerText=t;}
 function toggleMenu(){sidebar.classList.toggle("closed");}
 function buildLoginUsers(){
@@ -1044,9 +1061,7 @@ function deleteEntry(id){
  if(!confirm("Delete this entry?"))return;
  if(!deletedIds.includes(id))deletedIds.push(id);
  entries=entries.filter(e=>e.id!==id);
- saveDeleted();
- if(window.pushDeleted)pushDeleted();
- saveEntries();openPage(currentPage);
+ saveAll();openPage(currentPage);
  showMsg("✅ Entry Deleted. Eta ar fire asbe na");
 }
 function backupHtml(){
@@ -1088,8 +1103,7 @@ function restoreBackup(){
    deletedIds=[...new Set([...deletedIds,...(data.deletedIds||[])])];
    entries=entries.filter(e=>!deletedIds.includes(e.id));
    normalizeAll();ensureNumbers();
-   saveAll();if(window.pushDeleted)pushDeleted();
-   buildLoginUsers();openPage("dashboard");
+   saveAll();buildLoginUsers();openPage("dashboard");
    showMsg("✅ Backup Restored");
   }catch(e){showMsg("❌ Wrong Backup File",false);}
  };
@@ -1213,7 +1227,7 @@ firebase.initializeApp({
 const fsdb = firebase.firestore();
 const dbDoc = fsdb.collection("aadrika").doc("main");
 const deletedDoc = fsdb.collection("aadrika").doc("deleted");
-let lastSent = "", syncReady = false, localVersion = 0;
+let lastSent = "", syncReady = false, localVersion = 0, pushTimer = null;
 function hasData(d){
   return ((d.entries||[]).length + (d.parties||[]).length +
     (d.riceMills||[]).length + (d.beneficiaries||[]).length +
@@ -1221,11 +1235,10 @@ function hasData(d){
     (d.statementRequests||[]).length +
     Object.values(d.users||{}).filter(u=>u.role==="labour").length) > 0;
 }
-function pushDeleted(){
+function pushDeletedNow(){
   deletedDoc.set({ids: deletedIds}).catch(e=>console.log("Delete sync error", e));
 }
-window.pushDeleted = pushDeleted;
-function pushData(){
+function pushDataNow(){
   if(!syncReady) return;
   entries = entries.filter(e=>!deletedIds.includes(e.id));
   localVersion = Date.now();
@@ -1233,15 +1246,16 @@ function pushData(){
   lastSent = JSON.stringify(data);
   dbDoc.set(data).catch(e=>console.log("Sync error", e));
 }
-const _saveAll = saveAll;
-saveUsers = saveEntries = saveParties = saveRiceMills = saveBeneficiaries = savePaddy = saveVehicles = saveStatementRequests =
-function(){ _saveAll(); pushData(); };
-saveDeleted = function(){ _saveAll(); pushDeleted(); pushData(); };
-saveAll = function(){ _saveAll(); pushDeleted(); pushData(); };
-// Delete lock: alada doc, purono version eta chhote pare na
+// Ekbare onek save holeo Firebase-e ekbar-i jabe, tai fast
+function queuePush(){
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(()=>{ pushDeletedNow(); pushDataNow(); }, 400);
+}
+syncPush = queuePush;
+syncPushDeleted = queuePush;
 deletedDoc.onSnapshot(snap=>{
   if(!snap.exists){
-    if(deletedIds.length) pushDeleted();
+    if(deletedIds.length) pushDeletedNow();
     return;
   }
   const ids = snap.data().ids || [];
@@ -1249,10 +1263,10 @@ deletedDoc.onSnapshot(snap=>{
   deletedIds = [...new Set([...deletedIds, ...ids])];
   const hadDeleted = entries.some(e=>deletedIds.includes(e.id));
   entries = entries.filter(e=>!deletedIds.includes(e.id));
-  _saveAll();
-  if(deletedIds.length !== before) pushDeleted();
+  saveLocal();
+  if(deletedIds.length !== before) pushDeletedNow();
   if(hadDeleted){
-    if(syncReady) pushData();
+    if(syncReady) queuePush();
     const typing = ["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName);
     if(currentUser && !typing) openPage(currentPage);
   }
@@ -1261,20 +1275,19 @@ dbDoc.onSnapshot(snap=>{
   const local = {users, entries, parties, riceMills, beneficiaries, paddyNames, vehicles, statementRequests};
   if(!snap.exists){
     syncReady = true;
-    if(hasData(local)) pushData();
+    if(hasData(local)) pushDataNow();
     return;
   }
   const d = snap.data();
   syncReady = true;
   deletedIds = [...new Set([...(deletedIds||[]), ...(d.deletedIds||[])])];
   if(d._v && d._v < localVersion){
-    // Purono data eleo delete lock diye entry bad diye abar pathiye dao
-    if((d.entries||[]).some(e=>deletedIds.includes(e.id))) pushData();
+    if((d.entries||[]).some(e=>deletedIds.includes(e.id))) queuePush();
     return;
   }
   if(JSON.stringify(d) === lastSent) return;
   if(d._v) localVersion = Math.max(localVersion, d._v);
-  if(!hasData(d) && hasData(local) && !d._v){ pushData(); return; }
+  if(!hasData(d) && hasData(local) && !d._v){ pushDataNow(); return; }
   users = d.users || users;
   entries = (d.entries || []).filter(e=>!deletedIds.includes(e.id));
   parties = d.parties || [];
@@ -1285,13 +1298,13 @@ dbDoc.onSnapshot(snap=>{
   statementRequests = d.statementRequests || statementRequests;
   normalizeAll();
   const numbered = ensureNumbers();
-  _saveAll();
-  if(numbered || (d.entries||[]).length !== entries.length) pushData();
+  saveLocal();
+  if(numbered || (d.entries||[]).length !== entries.length) queuePush();
   buildLoginUsers();
   const typing = ["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName);
   if(currentUser && users[currentUser] && !typing){ buildMenu(); openPage(currentPage); }
 }, e=>console.log("Sync error", e));
-// Presence: ke login kore ache
+// Presence
 const sessionId = Date.now() + "_" + Math.random().toString(36).slice(2,8);
 let loginAt = 0, presenceTimer = null;
 function presenceRef(){
@@ -1309,7 +1322,7 @@ function startPresence(){
   loginAt = Date.now();
   heartbeat();
   clearInterval(presenceTimer);
-  presenceTimer = setInterval(heartbeat, 15000);
+  presenceTimer = setInterval(heartbeat, 20000);
 }
 function stopPresence(){
   clearInterval(presenceTimer);
@@ -1335,7 +1348,7 @@ function loadPresence(){
   fsdb.collection("aadrika_presence").get().then(snap=>{
     const now = Date.now();
     const list = snap.docs.map(d=>d.data())
-      .filter(p=>now - (p.lastSeen||0) < 60000)
+      .filter(p=>now - (p.lastSeen||0) < 70000)
       .sort((a,b)=>a.loginAt-b.loginAt);
     box.innerHTML = list.length ? list.map(p=>`<div class="item">
       🟢 <b>${esc(p.name)}</b> <span class="badge">${esc(p.role)}</span>
