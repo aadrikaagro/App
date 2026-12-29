@@ -23,12 +23,13 @@ button.gray{background:#57534e}
 button.green{background:linear-gradient(90deg,#16a34a,#65a30d)}
 button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
 .msg{margin-top:12px;font-weight:bold;text-align:center}
-.topbar{position:sticky;top:0;z-index:20;background:#431407;color:#fff;display:flex;align-items:center;gap:12px;padding:10px 14px}
-#menuBtn{width:auto;margin:0;padding:9px 14px;font-size:20px;background:#ea580c}
-.topbar b{font-size:17px}
-.topbar span{color:#fdba74;font-weight:bold;margin-left:auto}
+.topbar{position:sticky;top:0;z-index:20;background:#431407;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 12px}
+#menuBtn{width:auto;margin:0;padding:9px 12px;font-size:17px;background:#ea580c}
+#logoutBtn{width:auto;margin:0;padding:9px 12px;font-size:14px;background:#dc2626}
+.topbar b{font-size:16px}
+.topbar span{color:#fdba74;font-weight:bold;margin-left:auto;font-size:14px}
 #appPage{display:flex;min-height:calc(100vh - 54px)}
-.sidebar{width:240px;background:linear-gradient(180deg,#2b1206,#431407);color:#fff;padding:18px 12px;transition:.25s}
+.sidebar{width:240px;background:linear-gradient(180deg,#2b1206,#431407);color:#fff;padding:18px 12px 90px;transition:.25s;overflow-y:auto}
 .sidebar.closed{margin-left:-240px}
 .sidebar .logo{width:72px;height:72px;font-size:40px}
 .sidebar h1{color:#fff;text-align:center;font-size:20px}
@@ -52,7 +53,7 @@ tr:nth-child(even) td{background:#fff7ed}
 td.num,th.num{text-align:right;white-space:nowrap}
 tfoot td{font-weight:bold;background:#ffedd5!important;border-top:2px solid #ea580c}
 .profit{color:#16a34a}.loss{color:#dc2626}
-@media(max-width:760px){.sidebar{position:fixed;z-index:15;height:100vh;box-shadow:5px 0 20px rgba(0,0,0,.3)}.grid{grid-template-columns:1fr}}
+@media(max-width:760px){.sidebar{position:fixed;z-index:15;height:100vh;box-shadow:5px 0 20px rgba(0,0,0,.3)}.grid{grid-template-columns:1fr}.topbar b{display:none}}
 @media print{.sidebar,.topbar,button{display:none!important}.main{padding:0}}
 </style>
 </head>
@@ -76,6 +77,7 @@ tfoot td{font-weight:bold;background:#ffedd5!important;border-top:2px solid #ea5
   <button id="menuBtn" onclick="toggleMenu()">☰ Menu</button>
   <b>Aadrika Agro Trading</b>
   <span id="topUser"></span>
+  <button id="logoutBtn" onclick="logout()">🚪 Logout</button>
  </div>
  <div id="appPage">
   <aside class="sidebar" id="sidebar">
@@ -134,8 +136,10 @@ function saveAll(){saveUsers();saveEntries();saveParties();saveBeneficiaries();s
 function showMsg(t,ok=true){appMsg.style.color=ok?"green":"red";appMsg.innerText=t;}
 function toggleMenu(){sidebar.classList.toggle("closed");}
 function buildLoginUsers(){
+ const cur=loginUser.value;
  loginUser.innerHTML=Object.entries(users)
   .map(([id,u])=>`<option value="${id}">${esc(u.name)}${u.role==="labour"?" (Labour)":""}</option>`).join("");
+ if(users[cur])loginUser.value=cur;
 }
 function login(){
  const id=loginUser.value;
@@ -152,7 +156,7 @@ function login(){
  openPage(myRole()==="labour"||myRole()==="driver"?"mywork":"dashboard");
 }
 function logout(){
- currentUser=null;loginPass.value="";buildLoginUsers();
+ currentUser=null;loginPass.value="";loginMsg.innerText="";buildLoginUsers();
  appWrap.classList.add("hidden");loginPage.classList.remove("hidden");
 }
 function buildMenu(){
@@ -675,6 +679,11 @@ firebase.initializeApp({
 });
 const dbDoc = firebase.firestore().collection("aadrika").doc("main");
 let lastSent = "", pushTimer = null, syncReady = false;
+function hasData(d){
+  return ((d.entries||[]).length + (d.parties||[]).length +
+    (d.beneficiaries||[]).length + (d.paddyNames||[]).length +
+    Object.values(d.users||{}).filter(u=>u.role==="labour").length) > 0;
+}
 function pushData(){
   if(!syncReady) return;
   clearTimeout(pushTimer);
@@ -689,10 +698,16 @@ saveUsers = saveEntries = saveParties = saveBeneficiaries = savePaddy =
 function(){ _saveAll(); pushData(); };
 saveAll = function(){ _saveAll(); pushData(); };
 dbDoc.onSnapshot(snap=>{
-  if(!snap.exists){ syncReady = true; pushData(); return; }
+  const local = {users, entries, parties, beneficiaries, paddyNames};
+  if(!snap.exists){
+    syncReady = true;
+    if(hasData(local)) pushData();
+    return;
+  }
   const d = snap.data();
   syncReady = true;
   if(JSON.stringify(d) === lastSent) return;
+  if(!hasData(d) && hasData(local)){ pushData(); return; }
   users = d.users || users;
   entries = d.entries || [];
   parties = d.parties || [];
