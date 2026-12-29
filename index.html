@@ -124,6 +124,8 @@ let beneficiaries=JSON.parse(localStorage.getItem("aadrikaBeneficiaries"))||[];
 let paddyNames=JSON.parse(localStorage.getItem("aadrikaPaddyNames"))||[];
 let vehicles=JSON.parse(localStorage.getItem("aadrikaVehicles"))||[];
 let statementRequests=JSON.parse(localStorage.getItem("aadrikaStatementRequests"))||[];
+let deletedIds=JSON.parse(localStorage.getItem("aadrikaDeletedIds"))||[];
+entries=entries.filter(e=>!deletedIds.includes(e.id));
 let currentUser=null,currentPage="dashboard",salaryMonth="";
 const today=()=>new Date().toISOString().slice(0,10);
 const monthStart=()=>today().slice(0,8)+"01";
@@ -138,7 +140,10 @@ const myRole=()=>users[currentUser].role||"team";
 const isAdmin=()=>myRole()==="admin";
 const isLabourDriver=()=>myRole()==="labour"||myRole()==="driver";
 const approved=x=>!x.status||x.status==="Approved";
-const newStatus=()=>isAdmin()?"Approved":"Pending";
+// Ledger-e shudhu Approved entry jabe
+const ledgerEntries=()=>entries.filter(e=>e.status==="Approved");
+// Sob kichu Admin Approval: Admin korleo Pending thakbe
+const newStatus=()=>"Pending";
 function normalizeList(list){
  return (list||[]).map(x=>typeof x==="string"?{name:x,status:"Approved",by:""}:x);
 }
@@ -165,7 +170,7 @@ function ensureNumbers(){
  return changed;
 }
 function linkedQty(id,type){
- return entries.filter(e=>e.type===type&&e.linkId===id)
+ return entries.filter(e=>e.type===type&&e.linkId===id&&e.status==="Approved")
   .reduce((s,e)=>s+Number(e.qty||0),0);
 }
 function remainingQty(e){
@@ -181,19 +186,24 @@ function saveBeneficiaries(){localStorage.setItem("aadrikaBeneficiaries",JSON.st
 function savePaddy(){localStorage.setItem("aadrikaPaddyNames",JSON.stringify(paddyNames));}
 function saveVehicles(){localStorage.setItem("aadrikaVehicles",JSON.stringify(vehicles));}
 function saveStatementRequests(){localStorage.setItem("aadrikaStatementRequests",JSON.stringify(statementRequests));}
-function saveAll(){saveUsers();saveEntries();saveParties();saveRiceMills();saveBeneficiaries();savePaddy();saveVehicles();saveStatementRequests();}
+function saveDeleted(){localStorage.setItem("aadrikaDeletedIds",JSON.stringify(deletedIds));}
+function saveAll(){saveUsers();saveEntries();saveParties();saveRiceMills();saveBeneficiaries();savePaddy();saveVehicles();saveStatementRequests();saveDeleted();}
 function showMsg(t,ok=true){appMsg.style.color=ok?"green":"red";appMsg.innerText=t;}
 function toggleMenu(){sidebar.classList.toggle("closed");}
 function buildLoginUsers(){
  const cur=loginUser.value;
  loginUser.innerHTML=Object.entries(users)
-  .map(([id,u])=>`<option value="${id}">${esc(u.name)}${u.role==="labour"?" (Labour)":u.role==="driver"?" (Driver)":""}</option>`).join("");
+  .map(([id,u])=>`<option value="${id}">${esc(u.name)}${u.role==="labour"?" (Labour)":u.role==="driver"?" (Driver)":""}${u.status==="Pending"?" - Pending Approval":""}</option>`).join("");
  if(users[cur])loginUser.value=cur;
 }
 function login(){
  const id=loginUser.value;
  if(!users[id]||users[id].password!==loginPass.value){
   loginMsg.style.color="red";loginMsg.innerText="❌ Wrong Password";return;
+ }
+ if(users[id].status==="Pending"){
+  loginMsg.style.color="red";
+  loginMsg.innerText="⏳ Admin Approval baki ache. Approval dile tobei login hobe";return;
  }
  currentUser=id;
  loginPage.classList.add("hidden");
@@ -203,8 +213,10 @@ function login(){
  if(window.innerWidth<=760)sidebar.classList.add("closed");
  buildMenu();
  openPage(isLabourDriver()?"mywork":"dashboard");
+ startPresence();
 }
 function logout(){
+ stopPresence();
  currentUser=null;loginPass.value="";loginMsg.innerText="";buildLoginUsers();
  appWrap.classList.add("hidden");loginPage.classList.remove("hidden");
 }
@@ -229,6 +241,7 @@ function openPage(page){
    payment:showPayment,expense:showExpense,approval:showApproval,daybook:showDayBook,
    statement:showStatement,password:showPassword,admin:showAdmin}[page])();
  window.scrollTo(0,0);
+ heartbeat();
 }
 function partyOptions(){
  return `<option value="">-- Select Party --</option>`+
@@ -251,7 +264,7 @@ function paddyOptions(selected){
 }
 function driverOptions(selected){
  return `<option value="">-- Select Driver --</option>`+
-  Object.values(users).filter(u=>u.role==="driver")
+  Object.values(users).filter(u=>u.role==="driver"&&approved(u))
   .map(u=>`<option ${u.name===selected?"selected":""}>${esc(u.name)}</option>`).join("");
 }
 function vehicleOptions(selected){
@@ -322,8 +335,8 @@ function fillFromLink(sel,type){
  calcItems();
 }
 function labourChecks(entry){
- const list=Object.values(users).filter(u=>u.role==="labour");
- if(!list.length)return `<p>No labour yet. Admin will add labour from Admin Panel.</p>`;
+ const list=Object.values(users).filter(u=>u.role==="labour"&&approved(u));
+ if(!list.length)return `<p>No approved labour yet. Admin Panel theke labour add kore Approval page theke approve korun.</p>`;
  return list.map(u=>`<label class="check">
   <input type="checkbox" class="tagLabour-${entry.id}" value="${esc(u.name)}"
   ${(entry.labours||[]).includes(u.name)?"checked":""}>${esc(u.name)}</label>`).join("");
@@ -340,57 +353,50 @@ function checkNewVehicle(sel){
  if(box)box.classList.toggle("hidden",sel.value!=="__new__");
 }
 function pendingMsg(label,name){
- return "⏳ "+label+" pathano hoyeche. Admin Approval dile tobei select kora jabe: "+name;
+ return "⏳ "+label+" Approval page-e geche. Admin Approval dile tobei select kora jabe: "+name;
 }
 function saveInlineParty(){
  const name=newPartyName.value.trim();
  if(!name)return showMsg("❌ Enter New Party Name",false);
  if(parties.some(p=>p.name.toLowerCase()===name.toLowerCase()))
   return showMsg("❌ This party already exists",false);
- const status=newStatus();
- parties.push({name,phone:"",type:"Party",status,by:myName()});
+ parties.push({name,phone:"",type:"Party",status:newStatus(),by:myName()});
  saveParties();
  fParty.innerHTML=partyOptions();
  newPartyBox.classList.add("hidden");newPartyName.value="";
- if(status==="Approved"){fParty.value=name;showMsg("✅ Party Saved: "+name);}
- else{fParty.value="";showMsg(pendingMsg("Party",name));}
+ fParty.value="";showMsg(pendingMsg("Party",name));
 }
 function saveInlineRiceMill(){
  const name=newRiceMillName.value.trim();
  if(!name)return showMsg("❌ Enter New Rice Mill Name",false);
  if(riceMills.some(m=>m.name.toLowerCase()===name.toLowerCase()))
   return showMsg("❌ This rice mill already exists",false);
- const status=newStatus();
- riceMills.push({name,status,by:myName()});saveRiceMills();
+ riceMills.push({name,status:newStatus(),by:myName()});saveRiceMills();
  fParty.innerHTML=riceMillOptions();
  newRiceMillBox.classList.add("hidden");newRiceMillName.value="";
- if(status==="Approved"){fParty.value=name;showMsg("✅ Rice Mill Saved: "+name);}
- else{fParty.value="";showMsg(pendingMsg("Rice Mill",name));}
+ fParty.value="";showMsg(pendingMsg("Rice Mill",name));
 }
 function saveInlineBeneficiary(){
  const name=newBeneficiaryName.value.trim();
  if(!name)return showMsg("❌ Enter New Beneficiary Name",false);
  if(beneficiaries.some(b=>b.name.toLowerCase()===name.toLowerCase()))
   return showMsg("❌ This beneficiary already exists",false);
- const status=newStatus();
- beneficiaries.push({name,status,by:myName()});saveBeneficiaries();
+ beneficiaries.push({name,status:newStatus(),by:myName()});saveBeneficiaries();
  fBeneficiary.innerHTML=beneficiaryOptions();
  newBeneficiaryBox.classList.add("hidden");newBeneficiaryName.value="";
- if(status==="Approved"){fBeneficiary.value=name;showMsg("✅ Beneficiary Saved: "+name);}
- else{fBeneficiary.value="";showMsg(pendingMsg("Beneficiary",name));}
+ fBeneficiary.value="";showMsg(pendingMsg("Beneficiary",name));
 }
 function saveInlinePaddy(){
  const name=newPaddyName.value.trim();
  if(!name)return showMsg("❌ Enter New Paddy Name",false);
  if(paddyNames.some(p=>p.name.toLowerCase()===name.toLowerCase()))
   return showMsg("❌ This paddy name already exists",false);
- const status=newStatus();
- paddyNames.push({name,status,by:myName()});savePaddy();
+ paddyNames.push({name,status:newStatus(),by:myName()});savePaddy();
  document.querySelectorAll(".itemPaddy").forEach(sel=>{
   const cur=sel.value;sel.innerHTML=paddyOptions(cur);
  });
  newPaddyName.value="";
- showMsg(status==="Approved"?"✅ Paddy Name Saved: "+name:pendingMsg("Paddy Name",name));
+ showMsg(pendingMsg("Paddy Name",name));
 }
 function saveInlineVehicle(id){
  const input=document.getElementById("newVehicleName-"+id);
@@ -399,11 +405,10 @@ function saveInlineVehicle(id){
  if(!v)return showMsg("❌ Enter Vehicle Number",false);
  if(vehicles.some(x=>x.name.toLowerCase()===v.toLowerCase()))
   return showMsg("❌ This vehicle already exists",false);
- const status=newStatus();
- vehicles.push({name:v,status,by:myName()});saveVehicles();
- sel.innerHTML=vehicleOptions(status==="Approved"?v:"");
+ vehicles.push({name:v,status:newStatus(),by:myName()});saveVehicles();
+ sel.innerHTML=vehicleOptions("");
  document.getElementById("newVehicleBox-"+id).classList.add("hidden");
- showMsg(status==="Approved"?"✅ Vehicle Saved: "+v:pendingMsg("Vehicle",v));
+ showMsg(pendingMsg("Vehicle",v));
 }
 function partyFieldHtml(){
  return `<label>Select Party</label>
@@ -439,9 +444,10 @@ function pendingTotal(){
   beneficiaries.filter(b=>b.status==="Pending").length+
   paddyNames.filter(p=>p.status==="Pending").length+
   vehicles.filter(v=>v.status==="Pending").length+
-  statementRequests.filter(r=>r.status==="Pending").length;
+  statementRequests.filter(r=>r.status==="Pending").length+
+  Object.values(users).filter(u=>u.status==="Pending").length;
 }
-function total(type){return entries.filter(e=>e.type===type).reduce((s,e)=>s+Number(e.amount||0),0);}
+function total(type){return ledgerEntries().filter(e=>e.type===type).reduce((s,e)=>s+Number(e.amount||0),0);}
 function showDashboard(){
  content.innerHTML=`
  <div class="card-grid">
@@ -551,10 +557,10 @@ function addEntry(type){
   loadingDate:isBooking?fLoadingDate.value:"",
   loadingPlace:isBooking?fLoadingPlace.value.trim():"",
   vehicle:"",driver:"",labours:[],wage:0,driverWage:0,
-  status:isBooking?"Pending":newStatus()};
+  status:"Pending"};
  entries.unshift(entry);
  saveEntries();openPage(type);
- showMsg("✅ "+entry.no+" Saved | Grand Total "+money(ta)+(entry.status==="Pending"?" . Admin Approval baki ache":""));
+ showMsg("⏳ "+entry.no+" Saved. Admin Approval baki ache, Approval page theke approve korun");
 }
 function showPayment(){
  content.innerHTML=`
@@ -603,10 +609,10 @@ function addSimpleEntry(type){
   (document.getElementById("fMode")?" | "+fMode.value:"");
  const entry={id:Date.now(),no:nextNo(type),type,date:fDate.value,party:fParty.value,
   beneficiary:ben?ben.value:"",details,qty:0,rate:0,amount:+fAmount.value||0,
-  note:fNote.value.trim(),by:myName(),status:newStatus()};
+  note:fNote.value.trim(),by:myName(),status:"Pending"};
  entries.unshift(entry);
  saveEntries();openPage(type);
- showMsg("✅ "+entry.no+" Saved"+(entry.status==="Pending"?" . Admin Approval baki ache":""));
+ showMsg("⏳ "+entry.no+" Saved. Admin Approval baki ache");
 }
 function showParties(){
  content.innerHTML=`
@@ -660,28 +666,25 @@ function addRiceMill(){
  if(!newRiceMill.value.trim())return showMsg("❌ Enter Rice Mill Name",false);
  if(riceMills.some(m=>m.name.toLowerCase()===newRiceMill.value.trim().toLowerCase()))
   return showMsg("❌ This rice mill already exists",false);
- const status=newStatus();
- riceMills.push({name:newRiceMill.value.trim(),status,by:myName()});saveRiceMills();
+ riceMills.push({name:newRiceMill.value.trim(),status:newStatus(),by:myName()});saveRiceMills();
  openPage("parties");
- showMsg(status==="Approved"?"✅ Rice Mill Saved":pendingMsg("Rice Mill",riceMills[riceMills.length-1].name));
+ showMsg(pendingMsg("Rice Mill",riceMills[riceMills.length-1].name));
 }
 function addPaddy(){
  if(!newPaddy.value.trim())return showMsg("❌ Enter Paddy Name",false);
  if(paddyNames.some(p=>p.name.toLowerCase()===newPaddy.value.trim().toLowerCase()))
   return showMsg("❌ This paddy name already exists",false);
- const status=newStatus();
- paddyNames.push({name:newPaddy.value.trim(),status,by:myName()});savePaddy();
+ paddyNames.push({name:newPaddy.value.trim(),status:newStatus(),by:myName()});savePaddy();
  openPage("parties");
- showMsg(status==="Approved"?"✅ Paddy Name Saved":pendingMsg("Paddy Name",paddyNames[paddyNames.length-1].name));
+ showMsg(pendingMsg("Paddy Name",paddyNames[paddyNames.length-1].name));
 }
 function addParty(){
  if(!pName.value.trim())return showMsg("❌ Enter Party Name",false);
  if(parties.some(p=>p.name.toLowerCase()===pName.value.trim().toLowerCase()))
   return showMsg("❌ This party already exists",false);
- const status=newStatus();
- parties.push({name:pName.value.trim(),phone:pPhone.value.trim(),type:pType.value,status,by:myName()});
+ parties.push({name:pName.value.trim(),phone:pPhone.value.trim(),type:pType.value,status:newStatus(),by:myName()});
  saveParties();openPage("parties");
- showMsg(status==="Approved"?"✅ Party Saved":pendingMsg("Party",parties[parties.length-1].name));
+ showMsg(pendingMsg("Party",parties[parties.length-1].name));
 }
 const masterLists={
  party:()=>[parties,saveParties,"Party"],
@@ -705,7 +708,7 @@ function deleteMaster(kind,i){
  showMsg("✅ Deleted");
 }
 function sumParty(p,type,from,to){
- return entries.filter(e=>e.party===p&&e.type===type&&
+ return ledgerEntries().filter(e=>e.party===p&&e.type===type&&
   (!from||e.date>=from)&&(!to||e.date<=to))
   .reduce((s,e)=>s+Number(e.amount||0),0);
 }
@@ -737,6 +740,22 @@ function pendingMasterHtml(kind,list,label){
   <button class="small red" onclick="deleteMaster('${kind}',${x.i})">Delete</button>`:""}
  </div>`).join(""):"<p>No pending "+label.toLowerCase()+".</p>"}</div>`;
 }
+function pendingLabourHtml(){
+ const pending=Object.entries(users).filter(([id,u])=>u.status==="Pending");
+ return `<div class="section"><h3>🧑‍🌾 Labour Pending Admin Approval</h3>
+ ${pending.length?pending.map(([id,u])=>`<div class="item">
+  <span class="badge">Labour</span> <span class="badge">Pending</span><br>
+  <b>${esc(u.name)}</b> | Monthly Salary: ${money(u.salary)}<br>
+  Added By: ${esc(u.by||"-")}<br>
+  ${isAdmin()?`<button class="small green" onclick="approveLabour('${id}')">✅ Approve Labour</button>
+  <button class="small red" onclick="deleteLabour('${id}')">Delete</button>`:""}
+ </div>`).join(""):"<p>No pending labour.</p>"}</div>`;
+}
+function approveLabour(id){
+ if(!isAdmin()||!users[id])return;
+ users[id].status="Approved";saveUsers();buildLoginUsers();openPage("approval");
+ showMsg("✅ Labour Approved: "+users[id].name+". Ekhon login korte parbe");
+}
 function periodLabel(r){
  if(r.periodType==="month")return "Month: "+r.month;
  if(r.periodType==="year")return "Year: "+r.year;
@@ -762,6 +781,7 @@ function showApproval(){
  pendingMasterHtml("paddy",paddyNames,"🌾 Paddy Name")+
  pendingMasterHtml("beneficiary",beneficiaries,"💳 Beneficiary")+
  pendingMasterHtml("vehicle",vehicles,"🚛 Vehicle")+
+ pendingLabourHtml()+
  statementRequestHtml()+
  `<div class="section"><h3>✅ Pending Entry / Booking Confirmation</h3>
  ${isAdmin()?"":"<p>Shudhu Admin approve korte parbe.</p>"}
@@ -795,7 +815,16 @@ function approve(id){
   e.driverWage=dw?+dw.value||0:0;
  }
  e.status="Approved";
- saveEntries();openPage("approval");showMsg("✅ "+(e.no||"")+" Confirmed");
+ saveEntries();openPage("approval");
+ showMsg("✅ "+(e.no||"")+" Approved. Ekhon sobar Ledger-e chole geche");
+}
+function unapprove(id){
+ if(!isAdmin())return;
+ const e=entries.find(x=>x.id===id);if(!e)return;
+ if(!confirm((e.no||"")+" abar Pending kore Approval-e pathaben? Ledger theke sore jabe"))return;
+ e.status="Pending";
+ saveEntries();openPage("approval");
+ showMsg("↩️ "+(e.no||"")+" Pending hoye Approval-e geche. Ledger theke sore geche");
 }
 function vchType(e){
  if(e.type==="payment")return e.details.startsWith("Received")?"Receipt":"Payment";
@@ -809,7 +838,8 @@ function isDebit(e){
 function showDayBook(){
  content.innerHTML=`<div class="section">
  <h3 style="text-align:center;margin:0">Aadrika Agro Trading</h3>
- <h4 style="text-align:center;margin:4px 0">Day Book</h4>
+ <h4 style="text-align:center;margin:4px 0">Day Book (Ledger)</h4>
+ <p style="text-align:center">Shudhu Approved entry ekhane asbe</p>
  <div class="grid">
   <div><label>Date From</label>
   <input type="date" id="fromDate" value="${today()}" onchange="renderDayBook()"></div>
@@ -821,7 +851,7 @@ function showDayBook(){
  renderDayBook();
 }
 function renderDayBook(){
- const list=entries
+ const list=ledgerEntries()
   .filter(e=>e.date>=fromDate.value&&e.date<=toDate.value)
   .sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
  let dr=0,cr=0;
@@ -846,7 +876,7 @@ function renderDayBook(){
    <th>Date</th><th>Particulars</th><th>Vch Type</th><th>Vch No.</th>
    <th class="num">Debit Amount</th><th class="num">Credit Amount</th>
   </tr></thead>
-  <tbody>${rows||`<tr><td colspan="6">No voucher found.</td></tr>`}</tbody>
+  <tbody>${rows||`<tr><td colspan="6">No approved voucher found.</td></tr>`}</tbody>
   <tfoot><tr>
    <td colspan="4">Total</td>
    <td class="num">${num(dr)}</td>
@@ -859,7 +889,7 @@ function showStatement(){
   statementRequests.filter(r=>r.by===myName());
  content.innerHTML=`<div class="section">
  <h3 style="text-align:center;margin:0">Aadrika Agro Trading</h3>
- <h4 style="text-align:center;margin:4px 0">Statement</h4>
+ <h4 style="text-align:center;margin:4px 0">Statement (Ledger)</h4>
  <label>Select Party / Rice Mill</label>
  <select id="stParty">
  <option value="">-- Select Party / Rice Mill --</option>
@@ -884,7 +914,7 @@ function showStatement(){
  <div id="periodYear" class="hidden">
   <label>Select Year</label><input type="number" id="stYear" min="2000" max="2100" value="${thisYear()}">
  </div>
- <button onclick="requestStatement()">${isAdmin()?"📊 Show Statement":"📩 Send Request to Admin"}</button>
+ <button onclick="requestStatement()">📩 Send Request to Admin Approval</button>
  <div id="stList"></div>
  <button class="gray" onclick="window.print()">🖨️ Print</button></div>
  <div class="section"><h3>📩 ${isAdmin()?"All":"My"} Statement Requests</h3>
@@ -930,15 +960,14 @@ function requestStatement(){
  if(!stParty.value)return showMsg("❌ Select Party / Rice Mill",false);
  const r={id:Date.now(),party:stParty.value,periodType:stPeriod.value,
   from:stFrom.value,to:stTo.value,month:stMonth.value,year:stYear.value,
-  by:myName(),requestDate:today(),status:isAdmin()?"Approved":"Pending"};
+  by:myName(),requestDate:today(),status:"Pending"};
  if(r.periodType==="date"&&(!r.from||!r.to||r.from>r.to))
   return showMsg("❌ Date From / Date To thik korun",false);
  if(r.periodType==="month"&&!r.month)return showMsg("❌ Select Month",false);
  if(r.periodType==="year"&&!r.year)return showMsg("❌ Select Year",false);
- if(isAdmin()){renderStatementFor(r);return;}
  statementRequests.unshift(r);saveStatementRequests();
  openPage("statement");
- showMsg("⏳ Statement Request Admin-ke pathano hoyeche. Approval dile View Statement asbe");
+ showMsg("⏳ Statement Request Approval page-e geche. Approve kore View Statement chapin");
 }
 function viewStatement(id){
  const r=statementRequests.find(x=>x.id===id);
@@ -951,10 +980,10 @@ function renderStatementFor(r){
  const p=r.party;
  const bal=sumParty(p,"sell",from,to)+sumParty(p,"booking",from,to)
   -sumParty(p,"purchase",from,to)-sumParty(p,"payment",from,to);
- const list=entries.filter(e=>e.party===p&&e.date>=from&&e.date<=to);
+ const list=ledgerEntries().filter(e=>e.party===p&&e.date>=from&&e.date<=to);
  stList.innerHTML=`<div class="item">
  <h3 style="text-align:center;margin:0">Aadrika Agro Trading</h3>
- <p style="text-align:center;margin:4px 0"><b>Statement</b><br>
+ <p style="text-align:center;margin:4px 0"><b>Statement (Ledger)</b><br>
  ${esc(periodLabel(r))}<br>${from} to ${to}</p>
  <b>${esc(p)}</b><br>
  Booking: ${money(sumParty(p,"booking",from,to))}<br>
@@ -965,10 +994,10 @@ function renderStatementFor(r){
 }
 function renderPL(){
  const inRange=e=>e.date>=plFrom.value&&e.date<=plTo.value;
- const sum=type=>entries.filter(e=>e.type===type&&inRange(e))
+ const sum=type=>ledgerEntries().filter(e=>e.type===type&&inRange(e))
   .reduce((s,e)=>s+Number(e.amount||0),0);
  const sales=sum("sell"),purchase=sum("purchase"),expense=sum("expense");
- const wage=entries.filter(e=>e.type==="booking"&&e.status==="Approved"&&inRange(e))
+ const wage=ledgerEntries().filter(e=>e.type==="booking"&&inRange(e))
   .reduce((s,e)=>s+Number(e.wage||0)+Number(e.driverWage||0),0);
  const gross=sales-purchase;
  const net=gross-expense-wage;
@@ -1008,15 +1037,17 @@ function itemHtml(e,approval){
  ${approval&&isAdmin()&&e.type==="booking"?tagHtml(e):""}
  ${approval&&isAdmin()?
   `<br><button class="small green" onclick="approve(${e.id})">✅ ${e.type==="booking"?"Tag Kore Confirm Booking":"Approve"}</button>`:""}
+ ${isAdmin()&&e.status==="Approved"?`<button class="small gray" onclick="unapprove(${e.id})">↩️ Pending Korun</button>`:""}
  ${isAdmin()?`<button class="small red" onclick="deleteEntry(${e.id})">Delete</button>`:""}
  </div>`;
 }
 function deleteEntry(id){
  if(!isAdmin())return;
  if(!confirm("Delete this entry?"))return;
+ if(!deletedIds.includes(id))deletedIds.push(id);
  entries=entries.filter(e=>e.id!==id);
- saveEntries();openPage(currentPage);
- showMsg("✅ Entry Deleted");
+ saveEntries();saveDeleted();openPage(currentPage);
+ showMsg("✅ Entry Deleted. Eta ar fire asbe na");
 }
 function backupHtml(){
  return `<div class="section"><h3>💾 Backup & Restore</h3>
@@ -1029,7 +1060,7 @@ function backupHtml(){
 }
 function downloadBackup(){
  const data={app:"AADRIKA",date:new Date().toISOString(),
-  users,entries,parties,riceMills,beneficiaries,paddyNames,vehicles,statementRequests};
+  users,entries,parties,riceMills,beneficiaries,paddyNames,vehicles,statementRequests,deletedIds};
  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
  const a=document.createElement("a");
  a.href=URL.createObjectURL(blob);
@@ -1054,6 +1085,8 @@ function restoreBackup(){
    paddyNames=data.paddyNames||[];
    vehicles=data.vehicles||[];
    statementRequests=data.statementRequests||[];
+   deletedIds=data.deletedIds||[];
+   entries=entries.filter(e=>!deletedIds.includes(e.id));
    normalizeAll();ensureNumbers();
    saveAll();buildLoginUsers();openPage("dashboard");
    showMsg("✅ Backup Restored");
@@ -1077,7 +1110,10 @@ function showAdmin(){
  if(!isAdmin())return;
  const labours=Object.entries(users).filter(([id,u])=>u.role==="labour");
  const salaryUsers=Object.entries(users).filter(([id,u])=>u.role==="labour"||u.role==="driver");
- content.innerHTML=`<div class="section"><h3>👑 Admin Panel</h3>
+ content.innerHTML=`<div class="section"><h3>🟢 Ke Ke Login Kore Ache</h3>
+ <div id="presenceList"><p>Loading...</p></div>
+ <button class="gray" onclick="loadPresence()">🔄 Refresh List</button></div>
+ <div class="section"><h3>👑 Admin Panel</h3>
  <p>If anyone forgets the password, set a new password from here.</p>
  <label>Select User</label>
  <select id="resetUser">
@@ -1090,6 +1126,7 @@ function showAdmin(){
  <div class="section"><h3>💰 Labour / Driver Monthly Salary</h3>
  ${salaryUsers.length?salaryUsers.map(([id,u])=>`<div class="item">
   <b>${esc(u.name)}</b> <span class="badge">${esc(u.role)}</span>
+  ${u.status==="Pending"?'<span class="badge">Pending Approval</span>':""}
   <label>Monthly Salary ₹</label>
   <input type="number" id="salary-${id}" min="0" value="${u.salary||""}" placeholder="Enter monthly salary">
   <button class="small green" onclick="saveSalary('${id}')">Save Salary</button>
@@ -1101,7 +1138,9 @@ function showAdmin(){
  <label>Labour Monthly Salary ₹</label><input type="number" id="labourSalary" min="0" placeholder="Enter monthly salary">
  <button onclick="addLabour()">Save Labour</button>
  ${labours.length?labours.map(([id,u])=>`<div class="item"><b>${esc(u.name)}</b>
+  <span class="badge">${approved(u)?"Approved":"Pending Admin Approval"}</span>
   <br>Monthly Salary: ${money(u.salary)}
+  ${!approved(u)?`<br><button class="small green" onclick="approveLabour('${id}')">✅ Approve Labour</button>`:""}
   <br><button class="small red" onclick="deleteLabour('${id}')">Delete</button></div>`).join("")
   :"<p>No labour yet.</p>"}
  </div>
@@ -1115,6 +1154,7 @@ function showAdmin(){
   <br><button class="small red" onclick="deleteMaster('vehicle',${i})">Delete</button></div>`).join("")
   :"<p>No vehicle yet.</p>"}
  </div>`+backupHtml();
+ loadPresence();
 }
 function saveSalary(id){
  if(!isAdmin()||!users[id])return;
@@ -1130,7 +1170,7 @@ function addVehicle(){
   return showMsg("❌ This vehicle already exists",false);
  vehicles.push({name:v,status:newStatus(),by:myName()});
  saveVehicles();openPage("admin");
- showMsg("✅ Vehicle Saved: "+v);
+ showMsg(pendingMsg("Vehicle",v));
 }
 function addLabour(){
  if(!labourName.value.trim())return showMsg("❌ Enter Labour Name",false);
@@ -1139,13 +1179,13 @@ function addLabour(){
   return showMsg("❌ This name already exists",false);
  const id="labour_"+Date.now();
  users[id]={name:labourName.value.trim(),password:labourPass.value.trim(),role:"labour",
-  salary:+labourSalary.value||0};
+  salary:+labourSalary.value||0,status:"Pending",by:myName()};
  saveUsers();buildLoginUsers();openPage("admin");
- showMsg("✅ Labour Saved: "+users[id].name);
+ showMsg(pendingMsg("Labour",users[id].name));
 }
 function deleteLabour(id){
  if(!confirm("Delete this labour login?"))return;
- delete users[id];saveUsers();buildLoginUsers();openPage("admin");
+ delete users[id];saveUsers();buildLoginUsers();openPage(currentPage);
 }
 function adminResetPassword(){
  if(resetPass.value.trim().length<4)return showMsg("❌ New Password must be at least 4 characters",false);
@@ -1160,7 +1200,7 @@ function resetAllDefault(){
  });
  saveUsers();showMsg("✅ All Passwords Reset to Default");
 }
-// ===== Firebase Sync (Fast + Delete Fix) =====
+// ===== Firebase Sync + Presence =====
 firebase.initializeApp({
   apiKey: "AIzaSyA_nB02bCGJaXYBkQ8KWB1DrkL7WsYQ8yA",
   authDomain: "aadrika-agro-trading-72ef5.firebaseapp.com",
@@ -1169,7 +1209,8 @@ firebase.initializeApp({
   messagingSenderId: "367806412040",
   appId: "1:367806412040:web:b3879d6e2b6be4138fe8bd"
 });
-const dbDoc = firebase.firestore().collection("aadrika").doc("main");
+const fsdb = firebase.firestore();
+const dbDoc = fsdb.collection("aadrika").doc("main");
 let lastSent = "", syncReady = false, localVersion = 0;
 function hasData(d){
   return ((d.entries||[]).length + (d.parties||[]).length +
@@ -1181,12 +1222,12 @@ function hasData(d){
 function pushData(){
   if(!syncReady) return;
   localVersion = Date.now();
-  const data = {users, entries, parties, riceMills, beneficiaries, paddyNames, vehicles, statementRequests, _v: localVersion};
+  const data = {users, entries, parties, riceMills, beneficiaries, paddyNames, vehicles, statementRequests, deletedIds, _v: localVersion};
   lastSent = JSON.stringify(data);
   dbDoc.set(data).catch(e=>console.log("Sync error", e));
 }
 const _saveAll = saveAll;
-saveUsers = saveEntries = saveParties = saveRiceMills = saveBeneficiaries = savePaddy = saveVehicles = saveStatementRequests =
+saveUsers = saveEntries = saveParties = saveRiceMills = saveBeneficiaries = savePaddy = saveVehicles = saveStatementRequests = saveDeleted =
 function(){ _saveAll(); pushData(); };
 saveAll = function(){ _saveAll(); pushData(); };
 dbDoc.onSnapshot(snap=>{
@@ -1202,8 +1243,9 @@ dbDoc.onSnapshot(snap=>{
   if(JSON.stringify(d) === lastSent) return;
   if(d._v) localVersion = Math.max(localVersion, d._v);
   if(!hasData(d) && hasData(local) && !d._v){ pushData(); return; }
+  deletedIds = [...new Set([...(deletedIds||[]), ...(d.deletedIds||[])])];
   users = d.users || users;
-  entries = d.entries || [];
+  entries = (d.entries || []).filter(e=>!deletedIds.includes(e.id));
   parties = d.parties || [];
   riceMills = d.riceMills || riceMills;
   beneficiaries = d.beneficiaries || [];
@@ -1213,12 +1255,68 @@ dbDoc.onSnapshot(snap=>{
   normalizeAll();
   const numbered = ensureNumbers();
   _saveAll();
-  if(numbered) pushData();
+  if(numbered || (d.entries||[]).length !== entries.length) pushData();
   buildLoginUsers();
   const typing = ["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName);
   if(currentUser && users[currentUser] && !typing){ buildMenu(); openPage(currentPage); }
 }, e=>console.log("Sync error", e));
-// ===== End Firebase Sync =====
+// Presence: ke login kore ache
+const sessionId = Date.now() + "_" + Math.random().toString(36).slice(2,8);
+let loginAt = 0, presenceTimer = null;
+function presenceRef(){
+  return fsdb.collection("aadrika_presence").doc(currentUser + "_" + sessionId);
+}
+function heartbeat(){
+  if(!currentUser || !loginAt) return;
+  presenceRef().set({
+    userId: currentUser, name: myName(), role: myRole(),
+    loginAt: loginAt, lastSeen: Date.now(), page: currentPage,
+    device: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "Mobile" : "Computer"
+  }).catch(e=>console.log("Presence error", e));
+}
+function startPresence(){
+  loginAt = Date.now();
+  heartbeat();
+  clearInterval(presenceTimer);
+  presenceTimer = setInterval(heartbeat, 15000);
+}
+function stopPresence(){
+  clearInterval(presenceTimer);
+  if(currentUser) presenceRef().delete().catch(()=>{});
+  loginAt = 0;
+}
+window.addEventListener("beforeunload", ()=>{
+  if(currentUser) presenceRef().delete().catch(()=>{});
+});
+function timeText(ts){
+  return new Date(ts).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
+}
+function durationText(ms){
+  const m = Math.floor(ms/60000), h = Math.floor(m/60);
+  if(h) return h + " ghonta " + (m%60) + " minute";
+  if(m) return m + " minute";
+  return "1 minute-er kom";
+}
+function loadPresence(){
+  const box = document.getElementById("presenceList");
+  if(!box) return;
+  box.innerHTML = "<p>Loading...</p>";
+  fsdb.collection("aadrika_presence").get().then(snap=>{
+    const now = Date.now();
+    const list = snap.docs.map(d=>d.data())
+      .filter(p=>now - (p.lastSeen||0) < 60000)
+      .sort((a,b)=>a.loginAt-b.loginAt);
+    box.innerHTML = list.length ? list.map(p=>`<div class="item">
+      🟢 <b>${esc(p.name)}</b> <span class="badge">${esc(p.role)}</span>
+      <span class="badge">${esc(p.device||"")}</span><br>
+      Login Koreche: <b>${timeText(p.loginAt)}</b><br>
+      Kotokkhon Khule Rekheche: <b>${durationText(now-p.loginAt)}</b><br>
+      Ekhon Page: <b>${esc(p.page||"-")}</b>
+     </div>`).join("")
+     : "<p>Ekhon keu login kore nei.</p>";
+  }).catch(e=>{ box.innerHTML = "<p>List ana gelo na. Internet check korun.</p>"; });
+}
+// ===== End Firebase =====
 ensureNumbers();
 buildLoginUsers();
 loginPass.addEventListener("keydown",e=>{if(e.key==="Enter")login();});
