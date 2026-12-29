@@ -220,14 +220,14 @@ function paddyOptions(){
   paddyNames.map(p=>`<option>${esc(p)}</option>`).join("")+
   `<option value="__new__">+ Add New Paddy Name</option>`;
 }
-function driverOptions(){
+function driverOptions(selected){
  return `<option value="">-- Select Driver --</option>`+
   Object.values(users).filter(u=>u.role==="driver")
-  .map(u=>`<option>${esc(u.name)}</option>`).join("");
+  .map(u=>`<option ${u.name===selected?"selected":""}>${esc(u.name)}</option>`).join("");
 }
-function vehicleOptions(){
+function vehicleOptions(selected){
  return `<option value="">-- Select Vehicle --</option>`+
-  vehicles.map(v=>`<option>${esc(v)}</option>`).join("")+
+  vehicles.map(v=>`<option ${v===selected?"selected":""}>${esc(v)}</option>`).join("")+
   `<option value="__new__">+ Add New Vehicle</option>`;
 }
 function linkOptions(type){
@@ -246,11 +246,12 @@ function fillFromLink(sel){
  if(!fRate.value&&e.rate)fRate.value=e.rate;
  calcAmount();
 }
-function labourChecks(){
+function labourChecks(entry){
  const list=Object.values(users).filter(u=>u.role==="labour");
  if(!list.length)return `<p>No labour yet. Admin will add labour from Admin Panel.</p>`;
  return list.map(u=>`<label class="check">
-  <input type="checkbox" class="labourTag" value="${esc(u.name)}">${esc(u.name)}</label>`).join("");
+  <input type="checkbox" class="tagLabour-${entry.id}" value="${esc(u.name)}"
+  ${(entry.labours||[]).includes(u.name)?"checked":""}>${esc(u.name)}</label>`).join("");
 }
 function checkNewParty(sel){
  if(sel.value!=="__new__")return;
@@ -290,7 +291,7 @@ function checkNewVehicle(sel){
   if(!vehicles.some(x=>x.toLowerCase()===v.toLowerCase())){
    vehicles.push(v);saveVehicles();
   }
-  sel.innerHTML=vehicleOptions();sel.value=v;
+  sel.innerHTML=vehicleOptions(v);
  }else sel.value="";
 }
 function total(type){return entries.filter(e=>e.type===type).reduce((s,e)=>s+Number(e.amount||0),0);}
@@ -352,12 +353,7 @@ function showForm(type){
   <label>Total Amount ₹</label><input type="number" step="0.01" id="fAmount" min="0">
   ${type==="booking"?`
   <label>Loading Date</label><input type="date" id="fLoadingDate" value="${tomorrow()}">
-  <label>Loading Place</label><input id="fLoadingPlace" placeholder="Where to load">
-  <label>Tag Vehicle</label>
-  <select id="fVehicle" onchange="checkNewVehicle(this)">${vehicleOptions()}</select>
-  <label>Tag Driver</label><select id="fDriver">${driverOptions()}</select>
-  <label>Tag Labour</label>${labourChecks()}
-  <label>Labour Wage ₹</label><input type="number" id="fWage" min="0">`:""}
+  <label>Loading Place</label><input id="fLoadingPlace" placeholder="Where to load">`:""}
   <label>Note</label><textarea id="fNote" rows="2"></textarea>
   <button onclick="addEntry('${type}')">Save ${names[type]}</button>
  </div>
@@ -385,14 +381,11 @@ function addEntry(type){
   linkId:link?link.id:null,linkNo:link?link.no:"",
   loadingDate:isBooking?fLoadingDate.value:"",
   loadingPlace:isBooking?fLoadingPlace.value.trim():"",
-  vehicle:isBooking&&fVehicle.value!=="__new__"?fVehicle.value:"",
-  driver:isBooking?fDriver.value:"",
-  labours:isBooking?[...document.querySelectorAll(".labourTag:checked")].map(c=>c.value):[],
-  wage:isBooking?+fWage.value||0:0,
-  status:isBoss()?"Approved":"Pending"};
+  vehicle:"",driver:"",labours:[],wage:0,
+  status:isBooking?"Pending":isBoss()?"Approved":"Pending"};
  entries.unshift(entry);
  saveEntries();openPage(type);
- showMsg("✅ "+entry.no+" Saved"+(isBooking&&!isBoss()?" . Waiting for Confirmation":""));
+ showMsg("✅ "+entry.no+" Saved"+(isBooking?" . Approval-e Tag kore Confirm korte hobe":""));
 }
 function showPayment(){
  content.innerHTML=`
@@ -494,14 +487,33 @@ function deleteParty(i){
 function sumParty(p,type){
  return entries.filter(e=>e.party===p&&e.type===type).reduce((s,e)=>s+Number(e.amount||0),0);
 }
+function tagHtml(e){
+ return `<label>Tag Vehicle</label>
+ <select id="tagVehicle-${e.id}" onchange="checkNewVehicle(this)">${vehicleOptions(e.vehicle)}</select>
+ <label>Tag Driver</label>
+ <select id="tagDriver-${e.id}">${driverOptions(e.driver)}</select>
+ <label>Tag Labour</label>${labourChecks(e)}
+ <label>Labour Wage ₹</label>
+ <input type="number" id="tagWage-${e.id}" min="0" value="${e.wage||""}">`;
+}
 function showApproval(){
  const pending=entries.filter(e=>e.status==="Pending");
  content.innerHTML=`<div class="section"><h3>✅ Pending Approval / Booking Confirmation</h3>
  ${pending.length?pending.map(e=>itemHtml(e,true)).join(""):"<p>No pending approval.</p>"}</div>`;
 }
 function approve(id){
- const e=entries.find(x=>x.id===id);if(e)e.status="Approved";
- saveEntries();openPage("approval");showMsg("✅ Confirmed");
+ const e=entries.find(x=>x.id===id);if(!e)return;
+ if(e.type==="booking"){
+  const v=document.getElementById("tagVehicle-"+id);
+  const d=document.getElementById("tagDriver-"+id);
+  const w=document.getElementById("tagWage-"+id);
+  e.vehicle=v&&v.value!=="__new__"?v.value:"";
+  e.driver=d?d.value:"";
+  e.labours=[...document.querySelectorAll(".tagLabour-"+id+":checked")].map(c=>c.value);
+  e.wage=w?+w.value||0:0;
+ }
+ e.status="Approved";
+ saveEntries();openPage("approval");showMsg("✅ "+(e.no||"")+" Confirmed");
 }
 function vchType(e){
  if(e.type==="payment")return e.details.startsWith("Received")?"Receipt":"Payment";
@@ -634,8 +646,9 @@ function itemHtml(e,approval){
  Labour: ${esc((e.labours||[]).join(", ")||"-")} | Wage: ${money(e.wage)}<br>`:""}
  <b>Amount: ${money(e.amount)}</b> | Entry By: ${esc(e.by)}
  ${e.note?`<br>Note: ${esc(e.note)}`:""}
+ ${approval&&isBoss()&&e.type==="booking"?tagHtml(e):""}
  ${approval&&isBoss()?
-  `<br><button class="small green" onclick="approve(${e.id})">✅ ${e.type==="booking"?"Confirm Booking":"Approve"}</button>`:""}
+  `<br><button class="small green" onclick="approve(${e.id})">✅ ${e.type==="booking"?"Tag Kore Confirm Booking":"Approve"}</button>`:""}
  ${isBoss()?`<button class="small red" onclick="deleteEntry(${e.id})">Delete</button>`:""}
  </div>`;
 }
