@@ -49,7 +49,6 @@ button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
 </style>
 </head>
 <body>
-
 <div id="loginPage">
  <div class="login-box">
   <div class="logo">🌾</div>
@@ -71,14 +70,12 @@ button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
   <div class="msg" id="loginMsg"></div>
  </div>
 </div>
-
 <div id="appWrap" class="hidden">
  <div class="topbar">
   <button id="menuBtn" onclick="toggleMenu()">☰ Menu</button>
   <b>AADRIKA</b>
   <span id="topUser"></span>
  </div>
-
  <div id="appPage">
   <aside class="sidebar" id="sidebar">
    <div class="logo">🌾</div>
@@ -86,7 +83,6 @@ button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
    <div class="user" id="welcome"></div>
    <nav class="menu" id="menu"></nav>
   </aside>
-
   <main class="main">
    <h2 id="pageTitle">Dashboard</h2>
    <div id="content"></div>
@@ -94,7 +90,6 @@ button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
   </main>
  </div>
 </div>
-
 <script>
 const defaultUsers={
  admin:{name:"Admin",password:"Aadrika@2312"},
@@ -119,17 +114,17 @@ const menus=[
 let users=JSON.parse(localStorage.getItem("aadrikaUsers"))||structuredClone(defaultUsers);
 let entries=JSON.parse(localStorage.getItem("aadrikaMenuEntries"))||[];
 let parties=JSON.parse(localStorage.getItem("aadrikaParties"))||[];
+let beneficiaries=JSON.parse(localStorage.getItem("aadrikaBeneficiaries"))||[];
 let currentUser=null,currentPage="dashboard";
 const today=()=>new Date().toISOString().slice(0,10);
 const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-
 function saveUsers(){localStorage.setItem("aadrikaUsers",JSON.stringify(users));}
 function saveEntries(){localStorage.setItem("aadrikaMenuEntries",JSON.stringify(entries));}
 function saveParties(){localStorage.setItem("aadrikaParties",JSON.stringify(parties));}
+function saveBeneficiaries(){localStorage.setItem("aadrikaBeneficiaries",JSON.stringify(beneficiaries));}
 function showMsg(t,ok=true){appMsg.style.color=ok?"green":"red";appMsg.innerText=t;}
 function toggleMenu(){sidebar.classList.toggle("closed");}
-
 function login(){
  const id=loginUser.value;
  if(users[id].password!==loginPass.value){
@@ -163,10 +158,15 @@ function openPage(page){
    expense:showExpense,approval:showApproval,daybook:showDayBook,
    statement:showStatement,password:showPassword,admin:showAdmin}[page])();
 }
-function partyOptions(selected=""){
+function partyOptions(){
  return `<option value="">-- Select Party --</option>`+
-  parties.map(p=>`<option ${p.name===selected?"selected":""}>${esc(p.name)}</option>`).join("")+
+  parties.map(p=>`<option>${esc(p.name)}</option>`).join("")+
   `<option value="__new__">+ Add New Party</option>`;
+}
+function beneficiaryOptions(){
+ return `<option value="">-- Select Beneficiary --</option>`+
+  beneficiaries.map(b=>`<option>${esc(b)}</option>`).join("")+
+  `<option value="__new__">+ Add New Beneficiary</option>`;
 }
 function paddyOptions(){
  return `<option value="">-- Select Paddy Name --</option>`+
@@ -179,12 +179,21 @@ function checkNewParty(sel){
   if(!parties.some(p=>p.name.toLowerCase()===name.trim().toLowerCase())){
    parties.push({name:name.trim(),phone:"",type:"Party"});saveParties();
   }
-  openPage(currentPage);
+  const page=currentPage;openPage(page);
   setTimeout(()=>{const s=document.getElementById("fParty");if(s)s.value=name.trim();},50);
  }else sel.value="";
 }
+function checkNewBeneficiary(sel){
+ if(sel.value!=="__new__")return;
+ const name=prompt("Enter New Beneficiary Name");
+ if(name&&name.trim()){
+  if(!beneficiaries.some(b=>b.toLowerCase()===name.trim().toLowerCase())){
+   beneficiaries.push(name.trim());saveBeneficiaries();
+  }
+  sel.innerHTML=beneficiaryOptions();sel.value=name.trim();
+ }else sel.value="";
+}
 function total(type){return entries.filter(e=>e.type===type).reduce((s,e)=>s+Number(e.amount||0),0);}
-
 function showDashboard(){
  content.innerHTML=`
  <div class="card-grid">
@@ -197,7 +206,6 @@ function showDashboard(){
  </div>
  <div class="section"><h3>Recent Entries</h3>${entryList(entries.slice(0,10))}</div>`;
 }
-
 function showForm(type){
  const names={booking:"Booking",purchase:"Purchase",sell:"Sell"};
  content.innerHTML=`
@@ -228,19 +236,20 @@ function calcAmount(){
 function addEntry(type){
  if(!fDate.value||!fParty.value||fParty.value==="__new__")return showMsg("❌ Select Date and Party",false);
  if(!fPaddy.value)return showMsg("❌ Select Paddy Name",false);
- entries.unshift({id:Date.now(),type,date:fDate.value,party:fParty.value,
+ entries.unshift({id:Date.now(),type,date:fDate.value,party:fParty.value,beneficiary:"",
   details:fPaddy.value,qty:+fQty.value||0,rate:+fRate.value||0,
   amount:+fAmount.value||0,note:fNote.value.trim(),by:users[currentUser].name,
   status:(currentUser==="admin"||currentUser==="manager")?"Approved":"Pending"});
  saveEntries();openPage(type);showMsg("✅ Entry Saved");
 }
-
 function showPayment(){
  content.innerHTML=`
  <div class="section"><h3>Payment Entry</h3>
   <label>Date</label><input type="date" id="fDate" value="${today()}">
   <label>Select Party</label>
   <select id="fParty" onchange="checkNewParty(this)">${partyOptions()}</select>
+  <label>Select Beneficiary</label>
+  <select id="fBeneficiary" onchange="checkNewBeneficiary(this)">${beneficiaryOptions()}</select>
   <label>Payment Type</label>
   <select id="fDetails"><option>Received</option><option>Paid</option></select>
   <label>Payment Mode</label>
@@ -270,15 +279,16 @@ function showExpense(){
 }
 function addSimpleEntry(type){
  if(!fDate.value||!fParty.value||fParty.value==="__new__")return showMsg("❌ Select Date and Party/Head",false);
+ const ben=document.getElementById("fBeneficiary");
+ if(type==="payment"&&(!ben.value||ben.value==="__new__"))return showMsg("❌ Select Beneficiary",false);
  const details=(document.getElementById("fDetails")?.value||"")+
   (document.getElementById("fMode")?" | "+fMode.value:"");
  entries.unshift({id:Date.now(),type,date:fDate.value,party:fParty.value,
-  details,qty:0,rate:0,amount:+fAmount.value||0,note:fNote.value.trim(),
-  by:users[currentUser].name,
+  beneficiary:ben?ben.value:"",details,qty:0,rate:0,amount:+fAmount.value||0,
+  note:fNote.value.trim(),by:users[currentUser].name,
   status:(currentUser==="admin"||currentUser==="manager")?"Approved":"Pending"});
  saveEntries();openPage(type);showMsg("✅ Entry Saved");
 }
-
 function showParties(){
  content.innerHTML=`
  <div class="section"><h3>Add New Party</h3>
@@ -330,9 +340,7 @@ function showDayBook(){
  <button class="gray" onclick="window.print()">🖨️ Print</button></div>`;
  renderDayBook();
 }
-function renderDayBook(){
- dayList.innerHTML=entryList(entries.filter(e=>e.date===dayDate.value));
-}
+function renderDayBook(){dayList.innerHTML=entryList(entries.filter(e=>e.date===dayDate.value));}
 function showStatement(){
  content.innerHTML=`<div class="section"><h3>📊 Statement</h3>
  <label>Select Party</label>
@@ -357,6 +365,7 @@ function itemHtml(e,approval){
  return `<div class="item">
  <span class="badge">${esc(e.type)}</span> <span class="badge">${esc(e.status)}</span><br>
  <b>${esc(e.party)}</b> | ${esc(e.date)}<br>
+ ${e.beneficiary?`Beneficiary: <b>${esc(e.beneficiary)}</b><br>`:""}
  ${esc(e.details)}${e.qty?` | Quantity: ${e.qty} Quintal`:""}${e.rate?` | Rate: ${money(e.rate)}/Quintal`:""}<br>
  <b>Amount: ${money(e.amount)}</b> | Entry By: ${esc(e.by)}
  ${e.note?`<br>Note: ${esc(e.note)}`:""}
