@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -21,8 +21,13 @@ button.gray{background:#57534e}
 button.green{background:linear-gradient(90deg,#16a34a,#65a30d)}
 button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
 .msg{margin-top:12px;font-weight:bold;text-align:center}
-#appPage{display:flex;min-height:100vh}
-.sidebar{width:240px;background:linear-gradient(180deg,#2b1206,#431407);color:#fff;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.topbar{position:sticky;top:0;z-index:20;background:#431407;color:#fff;display:flex;align-items:center;gap:12px;padding:10px 14px}
+#menuBtn{width:auto;margin:0;padding:9px 14px;font-size:20px;background:#ea580c}
+.topbar b{letter-spacing:2px;font-size:20px}
+.topbar span{color:#fdba74;font-weight:bold;margin-left:auto}
+#appPage{display:flex;min-height:calc(100vh - 54px)}
+.sidebar{width:240px;background:linear-gradient(180deg,#2b1206,#431407);color:#fff;padding:18px 12px;transition:.25s}
+.sidebar.closed{margin-left:-240px}
 .sidebar .logo{width:72px;height:72px;font-size:40px}
 .sidebar h1{color:#fff;text-align:center;font-size:24px}
 .sidebar .user{text-align:center;color:#fdba74;font-weight:bold;margin-bottom:16px}
@@ -37,13 +42,10 @@ button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
 .item{background:#fff7ed;border:1px solid #fed7aa;border-left:6px solid #ea580c;padding:12px;border-radius:12px;margin-top:10px}
 .badge{display:inline-block;padding:3px 9px;border-radius:20px;background:#ffedd5;color:#9a3412;font-size:12px;font-weight:bold}
 @media(max-width:760px){
- #appPage{display:block}
- .sidebar{width:100%;height:auto;position:static}
- .menu{display:flex;overflow-x:auto;gap:6px}
- .menu button{white-space:nowrap;width:auto}
+ .sidebar{position:fixed;z-index:15;height:100vh;box-shadow:5px 0 20px rgba(0,0,0,.3)}
  .grid{grid-template-columns:1fr}
 }
-@media print{.sidebar,button{display:none!important}.main{padding:0}}
+@media print{.sidebar,.topbar,button{display:none!important}.main{padding:0}}
 </style>
 </head>
 <body>
@@ -52,9 +54,9 @@ button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
  <div class="login-box">
   <div class="logo">🌾</div>
   <h1>AADRIKA</h1>
-  <p class="sub">আদ্রিকা এগ্রো</p>
+  <p class="sub">Aadrika Agro</p>
   <h2>🔐 Login</h2>
-  <label>User নির্বাচন করুন</label>
+  <label>Select User</label>
   <select id="loginUser">
    <option value="admin">Admin</option>
    <option value="manager">Manager</option>
@@ -64,25 +66,33 @@ button.small{width:auto;padding:7px 12px;margin:5px 5px 0 0;font-size:13px}
    <option value="d2">Driver D2</option>
   </select>
   <label>Password</label>
-  <input type="password" id="loginPass" placeholder="Password দিন">
-  <button onclick="login()">Login করুন</button>
+  <input type="password" id="loginPass" placeholder="Enter Password">
+  <button onclick="login()">Login</button>
   <div class="msg" id="loginMsg"></div>
  </div>
 </div>
 
-<div id="appPage" class="hidden">
- <aside class="sidebar">
-  <div class="logo">🌾</div>
-  <h1>AADRIKA</h1>
-  <div class="user" id="welcome"></div>
-  <nav class="menu" id="menu"></nav>
- </aside>
+<div id="appWrap" class="hidden">
+ <div class="topbar">
+  <button id="menuBtn" onclick="toggleMenu()">☰ Menu</button>
+  <b>AADRIKA</b>
+  <span id="topUser"></span>
+ </div>
 
- <main class="main">
-  <h2 id="pageTitle">Dashboard</h2>
-  <div id="content"></div>
-  <div class="msg" id="appMsg"></div>
- </main>
+ <div id="appPage">
+  <aside class="sidebar" id="sidebar">
+   <div class="logo">🌾</div>
+   <h1>AADRIKA</h1>
+   <div class="user" id="welcome"></div>
+   <nav class="menu" id="menu"></nav>
+  </aside>
+
+  <main class="main">
+   <h2 id="pageTitle">Dashboard</h2>
+   <div id="content"></div>
+   <div class="msg" id="appMsg"></div>
+  </main>
+ </div>
 </div>
 
 <script>
@@ -94,6 +104,12 @@ const defaultUsers={
  d1:{name:"Driver D1",password:"D1@0000"},
  d2:{name:"Driver D2",password:"D2@0000"}
 };
+const paddyNames=[
+ "Swarna","Minikit","IR-64","MTU-1010","Shatabdi","Gotra Bidhan","Ranjit",
+ "Lalat","Pratiksha","Sabita","CR-1017","Masoori","Basmati","Gobindobhog",
+ "Tulaipanji","Dudheswar","Kataribhog","Jeerakathi","Badshabhog","Kalajira",
+ "Nayanjali","Khaja","Sada Minikit","Lal Minikit","Super Minikit","Other"
+];
 const menus=[
  ["dashboard","🏠 Dashboard"],["booking","📅 Booking"],["purchase","🛒 Purchase"],
  ["sell","💰 Sell"],["parties","👥 Parties"],["payment","💳 Payment"],
@@ -102,6 +118,7 @@ const menus=[
 ];
 let users=JSON.parse(localStorage.getItem("aadrikaUsers"))||structuredClone(defaultUsers);
 let entries=JSON.parse(localStorage.getItem("aadrikaMenuEntries"))||[];
+let parties=JSON.parse(localStorage.getItem("aadrikaParties"))||[];
 let currentUser=null,currentPage="dashboard";
 const today=()=>new Date().toISOString().slice(0,10);
 const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
@@ -109,39 +126,65 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 
 function saveUsers(){localStorage.setItem("aadrikaUsers",JSON.stringify(users));}
 function saveEntries(){localStorage.setItem("aadrikaMenuEntries",JSON.stringify(entries));}
+function saveParties(){localStorage.setItem("aadrikaParties",JSON.stringify(parties));}
 function showMsg(t,ok=true){appMsg.style.color=ok?"green":"red";appMsg.innerText=t;}
+function toggleMenu(){sidebar.classList.toggle("closed");}
 
 function login(){
  const id=loginUser.value;
  if(users[id].password!==loginPass.value){
-  loginMsg.style.color="red";loginMsg.innerText="❌ ভুল Password";return;
+  loginMsg.style.color="red";loginMsg.innerText="❌ Wrong Password";return;
  }
  currentUser=id;
  loginPage.classList.add("hidden");
- appPage.classList.remove("hidden");
+ appWrap.classList.remove("hidden");
  welcome.innerText=users[id].name;
+ topUser.innerText=users[id].name;
+ if(window.innerWidth<=760)sidebar.classList.add("closed");
  buildMenu();openPage("dashboard");
 }
 function logout(){
  currentUser=null;loginPass.value="";
- appPage.classList.add("hidden");loginPage.classList.remove("hidden");
+ appWrap.classList.add("hidden");loginPage.classList.remove("hidden");
 }
 function buildMenu(){
  menu.innerHTML=menus
   .filter(m=>m[0]!=="admin"||currentUser==="admin")
   .map(m=>`<button data-page="${m[0]}" onclick="openPage('${m[0]}')">${m[1]}</button>`).join("")
-  +`<button onclick="logout()">🚪 লগ আউট</button>`;
+  +`<button onclick="logout()">🚪 Logout</button>`;
 }
 function openPage(page){
  currentPage=page;appMsg.innerText="";
+ if(window.innerWidth<=760)sidebar.classList.add("closed");
  document.querySelectorAll(".menu button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
  pageTitle.innerText=menus.find(m=>m[0]===page)[1];
  ({dashboard:showDashboard,booking:()=>showForm("booking"),purchase:()=>showForm("purchase"),
-   sell:()=>showForm("sell"),parties:showParties,payment:()=>showForm("payment"),
-   expense:()=>showForm("expense"),approval:showApproval,daybook:showDayBook,
+   sell:()=>showForm("sell"),parties:showParties,payment:showPayment,
+   expense:showExpense,approval:showApproval,daybook:showDayBook,
    statement:showStatement,password:showPassword,admin:showAdmin}[page])();
 }
+function partyOptions(selected=""){
+ return `<option value="">-- Select Party --</option>`+
+  parties.map(p=>`<option ${p.name===selected?"selected":""}>${esc(p.name)}</option>`).join("")+
+  `<option value="__new__">+ Add New Party</option>`;
+}
+function paddyOptions(){
+ return `<option value="">-- Select Paddy Name --</option>`+
+  paddyNames.map(p=>`<option>${p}</option>`).join("");
+}
+function checkNewParty(sel){
+ if(sel.value!=="__new__")return;
+ const name=prompt("Enter New Party Name");
+ if(name&&name.trim()){
+  if(!parties.some(p=>p.name.toLowerCase()===name.trim().toLowerCase())){
+   parties.push({name:name.trim(),phone:"",type:"Party"});saveParties();
+  }
+  openPage(currentPage);
+  setTimeout(()=>{const s=document.getElementById("fParty");if(s)s.value=name.trim();},50);
+ }else sel.value="";
+}
 function total(type){return entries.filter(e=>e.type===type).reduce((s,e)=>s+Number(e.amount||0),0);}
+
 function showDashboard(){
  content.innerHTML=`
  <div class="card-grid">
@@ -150,83 +193,157 @@ function showDashboard(){
   <div class="card">💰 Sell<br><b>${money(total("sell"))}</b></div>
   <div class="card">💳 Payment<br><b>${money(total("payment"))}</b></div>
   <div class="card">🧾 Expense<br><b>${money(total("expense"))}</b></div>
-  <div class="card">✅ Approval বাকি<br><b>${entries.filter(e=>e.status==="Pending").length}</b></div>
+  <div class="card">✅ Pending Approval<br><b>${entries.filter(e=>e.status==="Pending").length}</b></div>
  </div>
- <div class="section"><h3>সাম্প্রতিক Entry</h3>${entryList(entries.slice(0,10))}</div>`;
+ <div class="section"><h3>Recent Entries</h3>${entryList(entries.slice(0,10))}</div>`;
 }
+
 function showForm(type){
- const names={booking:"Booking",purchase:"Purchase",sell:"Sell",payment:"Payment",expense:"Expense"};
+ const names={booking:"Booking",purchase:"Purchase",sell:"Sell"};
  content.innerHTML=`
  <div class="section">
   <h3>${names[type]} Entry</h3>
-  <label>তারিখ</label><input type="date" id="fDate" value="${today()}">
-  <label>${type==="expense"?"খরচের খাত":"Party-র নাম"}</label>
-  <input id="fParty" placeholder="নাম লিখুন">
-  <label>বিবরণ</label><input id="fDetails" placeholder="মাল / কাজের বিবরণ">
+  <label>Date</label><input type="date" id="fDate" value="${today()}">
+  <label>Select Party</label>
+  <select id="fParty" onchange="checkNewParty(this)">${partyOptions()}</select>
+  <label>Select Paddy Name</label>
+  <select id="fPaddy">${paddyOptions()}</select>
   <div class="grid">
-   <div><label>পরিমাণ</label><input type="number" id="fQty" min="0"></div>
-   <div><label>দর ₹</label><input type="number" id="fRate" min="0" oninput="calcAmount()"></div>
+   <div><label>Quantity (Quintal)</label>
+   <input type="number" step="0.01" id="fQty" min="0" oninput="calcAmount()"></div>
+   <div><label>Rate per Quintal ₹</label>
+   <input type="number" step="0.01" id="fRate" min="0" oninput="calcAmount()"></div>
   </div>
-  <label>মোট টাকা ₹</label><input type="number" id="fAmount" min="0">
-  <label>নোট</label><textarea id="fNote" rows="2"></textarea>
-  <button onclick="addEntry('${type}')">${names[type]} সেভ করুন</button>
+  <label>Total Amount ₹</label><input type="number" step="0.01" id="fAmount" min="0">
+  <label>Note</label><textarea id="fNote" rows="2"></textarea>
+  <button onclick="addEntry('${type}')">Save ${names[type]}</button>
  </div>
- <div class="section"><h3>${names[type]} তালিকা</h3>
+ <div class="section"><h3>${names[type]} List</h3>
  ${entryList(entries.filter(e=>e.type===type))}</div>`;
 }
 function calcAmount(){
  const q=+fQty.value||0,r=+fRate.value||0;
- if(q&&r)fAmount.value=q*r;
+ if(q&&r)fAmount.value=(q*r).toFixed(2);
 }
 function addEntry(type){
- if(!fDate.value||!fParty.value.trim())return showMsg("❌ তারিখ ও নাম দিন",false);
- entries.unshift({id:Date.now(),type,date:fDate.value,party:fParty.value.trim(),
-  details:fDetails.value.trim(),qty:+fQty.value||0,rate:+fRate.value||0,
+ if(!fDate.value||!fParty.value||fParty.value==="__new__")return showMsg("❌ Select Date and Party",false);
+ if(!fPaddy.value)return showMsg("❌ Select Paddy Name",false);
+ entries.unshift({id:Date.now(),type,date:fDate.value,party:fParty.value,
+  details:fPaddy.value,qty:+fQty.value||0,rate:+fRate.value||0,
   amount:+fAmount.value||0,note:fNote.value.trim(),by:users[currentUser].name,
   status:(currentUser==="admin"||currentUser==="manager")?"Approved":"Pending"});
- saveEntries();openPage(type);showMsg("✅ Entry সেভ হয়ে গেছে");
+ saveEntries();openPage(type);showMsg("✅ Entry Saved");
 }
+
+function showPayment(){
+ content.innerHTML=`
+ <div class="section"><h3>Payment Entry</h3>
+  <label>Date</label><input type="date" id="fDate" value="${today()}">
+  <label>Select Party</label>
+  <select id="fParty" onchange="checkNewParty(this)">${partyOptions()}</select>
+  <label>Payment Type</label>
+  <select id="fDetails"><option>Received</option><option>Paid</option></select>
+  <label>Payment Mode</label>
+  <select id="fMode"><option>Cash</option><option>Bank</option><option>UPI</option><option>Cheque</option></select>
+  <label>Amount ₹</label><input type="number" id="fAmount" min="0">
+  <label>Note</label><textarea id="fNote" rows="2"></textarea>
+  <button onclick="addSimpleEntry('payment')">Save Payment</button>
+ </div>
+ <div class="section"><h3>Payment List</h3>${entryList(entries.filter(e=>e.type==="payment"))}</div>`;
+}
+function showExpense(){
+ content.innerHTML=`
+ <div class="section"><h3>Expense Entry</h3>
+  <label>Date</label><input type="date" id="fDate" value="${today()}">
+  <label>Select Expense Head</label>
+  <select id="fParty">
+   <option>Labour</option><option>Transport</option><option>Fuel</option>
+   <option>Loading</option><option>Unloading</option><option>Mill Charge</option>
+   <option>Electricity</option><option>Repair</option><option>Other</option>
+  </select>
+  <label>Details</label><input id="fDetails" placeholder="Expense details">
+  <label>Amount ₹</label><input type="number" id="fAmount" min="0">
+  <label>Note</label><textarea id="fNote" rows="2"></textarea>
+  <button onclick="addSimpleEntry('expense')">Save Expense</button>
+ </div>
+ <div class="section"><h3>Expense List</h3>${entryList(entries.filter(e=>e.type==="expense"))}</div>`;
+}
+function addSimpleEntry(type){
+ if(!fDate.value||!fParty.value||fParty.value==="__new__")return showMsg("❌ Select Date and Party/Head",false);
+ const details=(document.getElementById("fDetails")?.value||"")+
+  (document.getElementById("fMode")?" | "+fMode.value:"");
+ entries.unshift({id:Date.now(),type,date:fDate.value,party:fParty.value,
+  details,qty:0,rate:0,amount:+fAmount.value||0,note:fNote.value.trim(),
+  by:users[currentUser].name,
+  status:(currentUser==="admin"||currentUser==="manager")?"Approved":"Pending"});
+ saveEntries();openPage(type);showMsg("✅ Entry Saved");
+}
+
 function showParties(){
- const parties=[...new Set(entries.map(e=>e.party).filter(Boolean))];
- content.innerHTML=`<div class="section"><h3>👥 Parties</h3>
- ${parties.length?parties.map(p=>`<div class="item"><b>${esc(p)}</b><br>
- Purchase: ${money(sumParty(p,"purchase"))} | Sell: ${money(sumParty(p,"sell"))} |
- Payment: ${money(sumParty(p,"payment"))}</div>`).join(""):"<p>কোনো Party নেই।</p>"}</div>`;
+ content.innerHTML=`
+ <div class="section"><h3>Add New Party</h3>
+  <label>Party Name</label><input id="pName" placeholder="Enter party name">
+  <label>Phone Number</label><input id="pPhone" placeholder="Enter phone number">
+  <label>Party Type</label>
+  <select id="pType"><option>Farmer</option><option>Trader</option><option>Mill</option>
+  <option>Customer</option><option>Supplier</option><option>Other</option></select>
+  <button onclick="addParty()">Save Party</button>
+ </div>
+ <div class="section"><h3>👥 Parties List</h3>
+ ${parties.length?parties.map((p,i)=>`<div class="item"><b>${esc(p.name)}</b>
+  <span class="badge">${esc(p.type||"Party")}</span><br>
+  ${p.phone?"Phone: "+esc(p.phone)+"<br>":""}
+  Purchase: ${money(sumParty(p.name,"purchase"))} | Sell: ${money(sumParty(p.name,"sell"))} |
+  Payment: ${money(sumParty(p.name,"payment"))}
+  ${(currentUser==="admin"||currentUser==="manager")?
+   `<br><button class="small red" onclick="deleteParty(${i})">Delete</button>`:""}
+  </div>`).join(""):"<p>No party found. Add a party first.</p>"}
+ </div>`;
+}
+function addParty(){
+ if(!pName.value.trim())return showMsg("❌ Enter Party Name",false);
+ if(parties.some(p=>p.name.toLowerCase()===pName.value.trim().toLowerCase()))
+  return showMsg("❌ This party already exists",false);
+ parties.push({name:pName.value.trim(),phone:pPhone.value.trim(),type:pType.value});
+ saveParties();openPage("parties");showMsg("✅ Party Saved");
+}
+function deleteParty(i){
+ if(!confirm("Delete this party?"))return;
+ parties.splice(i,1);saveParties();openPage("parties");
 }
 function sumParty(p,type){
  return entries.filter(e=>e.party===p&&e.type===type).reduce((s,e)=>s+Number(e.amount||0),0);
 }
 function showApproval(){
  const pending=entries.filter(e=>e.status==="Pending");
- content.innerHTML=`<div class="section"><h3>✅ Approval বাকি</h3>
- ${pending.length?pending.map(e=>itemHtml(e,true)).join(""):"<p>Approval বাকি নেই।</p>"}</div>`;
+ content.innerHTML=`<div class="section"><h3>✅ Pending Approval</h3>
+ ${pending.length?pending.map(e=>itemHtml(e,true)).join(""):"<p>No pending approval.</p>"}</div>`;
 }
 function approve(id){
  const e=entries.find(x=>x.id===id);if(e)e.status="Approved";
- saveEntries();openPage("approval");showMsg("✅ Approved হয়ে গেছে");
+ saveEntries();openPage("approval");showMsg("✅ Approved");
 }
 function showDayBook(){
  content.innerHTML=`<div class="section"><h3>📖 Day Book</h3>
- <label>তারিখ</label><input type="date" id="dayDate" value="${today()}" onchange="renderDayBook()">
+ <label>Date</label><input type="date" id="dayDate" value="${today()}" onchange="renderDayBook()">
  <div id="dayList"></div>
- <button class="gray" onclick="window.print()">🖨️ Print করুন</button></div>`;
+ <button class="gray" onclick="window.print()">🖨️ Print</button></div>`;
  renderDayBook();
 }
 function renderDayBook(){
  dayList.innerHTML=entryList(entries.filter(e=>e.date===dayDate.value));
 }
 function showStatement(){
- const parties=[...new Set(entries.map(e=>e.party).filter(Boolean))];
  content.innerHTML=`<div class="section"><h3>📊 Statement</h3>
- <label>Party নির্বাচন করুন</label>
+ <label>Select Party</label>
  <select id="stParty" onchange="renderStatement()">
- ${parties.map(p=>`<option>${esc(p)}</option>`).join("")}
+ <option value="">-- Select Party --</option>
+ ${parties.map(p=>`<option>${esc(p.name)}</option>`).join("")}
  </select><div id="stList"></div>
- <button class="gray" onclick="window.print()">🖨️ Print করুন</button></div>`;
- if(parties.length)renderStatement();
+ <button class="gray" onclick="window.print()">🖨️ Print</button></div>`;
 }
 function renderStatement(){
- const p=stParty.value;
+ const p=stParty.value;if(!p){stList.innerHTML="";return;}
  const bal=sumParty(p,"sell")+sumParty(p,"booking")-sumParty(p,"purchase")-sumParty(p,"payment");
  stList.innerHTML=`<div class="item"><b>${esc(p)}</b><br>
  Booking: ${money(sumParty(p,"booking"))}<br>Purchase: ${money(sumParty(p,"purchase"))}<br>
@@ -234,43 +351,43 @@ function renderStatement(){
  <b>Balance: ${money(bal)}</b></div>`+entryList(entries.filter(e=>e.party===p));
 }
 function entryList(list){
- return list.length?list.map(e=>itemHtml(e,false)).join(""):"<p>কোনো Entry নেই।</p>";
+ return list.length?list.map(e=>itemHtml(e,false)).join(""):"<p>No entry found.</p>";
 }
 function itemHtml(e,approval){
  return `<div class="item">
  <span class="badge">${esc(e.type)}</span> <span class="badge">${esc(e.status)}</span><br>
  <b>${esc(e.party)}</b> | ${esc(e.date)}<br>
- ${esc(e.details)}${e.qty?` | পরিমাণ: ${e.qty}`:""}${e.rate?` | দর: ${money(e.rate)}`:""}<br>
- <b>টাকা: ${money(e.amount)}</b> | Entry: ${esc(e.by)}
- ${e.note?`<br>নোট: ${esc(e.note)}`:""}
+ ${esc(e.details)}${e.qty?` | Quantity: ${e.qty} Quintal`:""}${e.rate?` | Rate: ${money(e.rate)}/Quintal`:""}<br>
+ <b>Amount: ${money(e.amount)}</b> | Entry By: ${esc(e.by)}
+ ${e.note?`<br>Note: ${esc(e.note)}`:""}
  ${approval&&(currentUser==="admin"||currentUser==="manager")?
   `<br><button class="small green" onclick="approve(${e.id})">✅ Approve</button>`:""}
  ${(currentUser==="admin"||currentUser==="manager")?
-  `<button class="small red" onclick="deleteEntry(${e.id})">মুছুন</button>`:""}
+  `<button class="small red" onclick="deleteEntry(${e.id})">Delete</button>`:""}
  </div>`;
 }
 function deleteEntry(id){
- if(!confirm("এই Entry মুছে দেবেন?"))return;
+ if(!confirm("Delete this entry?"))return;
  entries=entries.filter(e=>e.id!==id);saveEntries();openPage(currentPage);
- showMsg("✅ Entry মুছে গেছে");
+ showMsg("✅ Entry Deleted");
 }
 function showPassword(){
- content.innerHTML=`<div class="section"><h3>🔑 নিজের Password Change করুন</h3>
- <label>পুরনো Password</label><input type="password" id="oldPass">
- <label>নতুন Password</label><input type="password" id="newPass">
- <button onclick="changeOwnPassword()">Password Change করুন</button></div>`;
+ content.innerHTML=`<div class="section"><h3>🔑 Change Your Password</h3>
+ <label>Old Password</label><input type="password" id="oldPass">
+ <label>New Password</label><input type="password" id="newPass">
+ <button onclick="changeOwnPassword()">Change Password</button></div>`;
 }
 function changeOwnPassword(){
- if(users[currentUser].password!==oldPass.value)return showMsg("❌ পুরনো Password ভুল",false);
- if(newPass.value.trim().length<4)return showMsg("❌ নতুন Password কমপক্ষে ৪ অক্ষরের দিন",false);
+ if(users[currentUser].password!==oldPass.value)return showMsg("❌ Wrong Old Password",false);
+ if(newPass.value.trim().length<4)return showMsg("❌ New Password must be at least 4 characters",false);
  users[currentUser].password=newPass.value.trim();saveUsers();
- oldPass.value=newPass.value="";showMsg("✅ Password Change হয়ে গেছে");
+ oldPass.value=newPass.value="";showMsg("✅ Password Changed");
 }
 function showAdmin(){
  if(currentUser!=="admin")return;
  content.innerHTML=`<div class="section"><h3>👑 Admin Panel</h3>
- <p>কারো Password ভুলে গেলে এখান থেকে নতুন Password সেট করে দিন।</p>
- <label>User নির্বাচন করুন</label>
+ <p>If anyone forgets the password, set a new password from here.</p>
+ <label>Select User</label>
  <select id="resetUser">
   <option value="manager">Manager</option>
   <option value="amlaboti">Amlaboti Team</option>
@@ -278,20 +395,20 @@ function showAdmin(){
   <option value="d1">Driver D1</option>
   <option value="d2">Driver D2</option>
  </select>
- <label>নতুন Password</label><input id="resetPass" placeholder="নতুন Password লিখুন">
- <button onclick="adminResetPassword()">Password সেট করুন</button>
- <button class="gray" onclick="resetAllDefault()">সব Password Default করে দিন</button></div>`;
+ <label>New Password</label><input id="resetPass" placeholder="Enter new password">
+ <button onclick="adminResetPassword()">Set Password</button>
+ <button class="gray" onclick="resetAllDefault()">Reset All Passwords to Default</button></div>`;
 }
 function adminResetPassword(){
- if(resetPass.value.trim().length<4)return showMsg("❌ নতুন Password কমপক্ষে ৪ অক্ষরের দিন",false);
+ if(resetPass.value.trim().length<4)return showMsg("❌ New Password must be at least 4 characters",false);
  users[resetUser.value].password=resetPass.value.trim();saveUsers();
- showMsg("✅ "+users[resetUser.value].name+"-এর নতুন Password: "+resetPass.value.trim());
+ showMsg("✅ New Password for "+users[resetUser.value].name+": "+resetPass.value.trim());
  resetPass.value="";
 }
 function resetAllDefault(){
- if(!confirm("সব Password Default করে দেবেন?"))return;
+ if(!confirm("Reset all passwords to default?"))return;
  users=structuredClone(defaultUsers);saveUsers();
- showMsg("✅ সব Password Default হয়ে গেছে");
+ showMsg("✅ All Passwords Reset to Default");
 }
 loginPass.addEventListener("keydown",e=>{if(e.key==="Enter")login();});
 </script>
