@@ -3,29 +3,37 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aadrika Management</title>
+<title>Aadrika Agro</title>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
-body{margin:0;background:#f2f4f7;padding:15px}
-.box{max-width:520px;margin:30px auto;background:#fff;padding:22px;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.12)}
-h2{text-align:center;margin:5px 0 20px}
-label{font-weight:bold;display:block;margin-top:14px}
-select,input{width:100%;padding:13px;margin-top:6px;border:1px solid #ccc;border-radius:10px;font-size:16px}
-button{width:100%;padding:14px;margin-top:16px;border:0;border-radius:10px;background:#1677ff;color:#fff;font-size:16px;font-weight:bold;cursor:pointer}
-button.red{background:#e53935}
-button.green{background:#16a34a}
+body{margin:0;min-height:100vh;padding:15px;background:linear-gradient(160deg,#14532d,#16a34a 45%,#facc15)}
+.box{max-width:520px;margin:25px auto;background:#fff;padding:24px;border-radius:22px;box-shadow:0 10px 35px rgba(0,0,0,.3)}
+.logo{text-align:center;margin-bottom:18px}
+.logo-icon{width:92px;height:92px;margin:auto;border-radius:50%;background:linear-gradient(145deg,#16a34a,#facc15);display:flex;align-items:center;justify-content:center;font-size:52px;border:5px solid #dcfce7;box-shadow:0 6px 18px rgba(22,163,74,.4)}
+.logo h1{margin:10px 0 2px;color:#14532d;letter-spacing:1px}
+.logo p{margin:0;color:#65a30d;font-weight:bold}
+h2{text-align:center;color:#14532d}
+label{font-weight:bold;display:block;margin-top:14px;color:#14532d}
+select,input{width:100%;padding:13px;margin-top:6px;border:2px solid #bbf7d0;border-radius:12px;font-size:16px;background:#f0fdf4}
+button{width:100%;padding:14px;margin-top:16px;border:0;border-radius:12px;background:linear-gradient(90deg,#16a34a,#65a30d);color:#fff;font-size:16px;font-weight:bold;cursor:pointer;box-shadow:0 5px 14px rgba(22,163,74,.35)}
+button.red{background:linear-gradient(90deg,#dc2626,#f97316)}
 button.gray{background:#555}
 .msg{text-align:center;margin-top:12px;font-weight:bold}
 .hidden{display:none}
-.card{background:#eef5ff;padding:15px;border-radius:12px;margin-top:15px}
+.card{background:#f0fdf4;border:2px solid #bbf7d0;padding:15px;border-radius:14px;margin-top:15px}
 hr{margin:25px 0;border:0;border-top:1px solid #ddd}
 </style>
 </head>
 <body>
 
 <div class="box" id="loginBox">
-  <h2>🔐 Login</h2>
+  <div class="logo">
+    <div class="logo-icon">🌾</div>
+    <h1>AADRIKA AGRO</h1>
+    <p>আদ্রিকা এগ্রো</p>
+  </div>
 
+  <h2>🔐 Login</h2>
   <label>User নির্বাচন করুন</label>
   <select id="loginUser">
     <option value="admin">Admin</option>
@@ -38,18 +46,19 @@ hr{margin:25px 0;border:0;border-top:1px solid #ddd}
 
   <label>Password</label>
   <input type="password" id="loginPass" placeholder="Password দিন">
-
   <button onclick="login()">Login করুন</button>
   <div class="msg" id="loginMsg"></div>
 </div>
 
 <div class="box hidden" id="dashboardBox">
-  <h2 id="welcome"></h2>
-
-  <div class="card">
-    <b>আপনি সফলভাবে Login করেছেন ✅</b>
-    <p id="roleText"></p>
+  <div class="logo">
+    <div class="logo-icon">🌾</div>
+    <h1>AADRIKA AGRO</h1>
+    <p>আদ্রিকা এগ্রো</p>
   </div>
+
+  <h2 id="welcome"></h2>
+  <div class="card"><b>আপনি সফলভাবে Login করেছেন ✅</b><p id="roleText"></p></div>
 
   <hr>
   <h3>🔑 নিজের Password Change করুন</h3>
@@ -57,13 +66,12 @@ hr{margin:25px 0;border:0;border-top:1px solid #ddd}
   <input type="password" id="oldPass">
   <label>নতুন Password</label>
   <input type="password" id="newPass">
-  <button class="green" onclick="changeOwnPassword()">Password Change করুন</button>
+  <button onclick="changeOwnPassword()">Password Change করুন</button>
 
   <div id="adminPanel" class="hidden">
     <hr>
     <h3>👑 Admin Panel</h3>
     <p>কারো Password ভুলে গেলে এখান থেকে নতুন Password সেট করে দিন।</p>
-
     <label>User নির্বাচন করুন</label>
     <select id="resetUser">
       <option value="manager">Manager</option>
@@ -72,11 +80,9 @@ hr{margin:25px 0;border:0;border-top:1px solid #ddd}
       <option value="d1">Driver D1</option>
       <option value="d2">Driver D2</option>
     </select>
-
     <label>নতুন Password</label>
     <input type="text" id="resetPass" placeholder="নতুন Password লিখুন">
     <button onclick="adminResetPassword()">Password সেট করুন</button>
-
     <button class="gray" onclick="resetAllDefault()">সব Password Default করে দিন</button>
   </div>
 
@@ -85,111 +91,85 @@ hr{margin:25px 0;border:0;border-top:1px solid #ddd}
 </div>
 
 <script>
-const defaultUsers = {
-  admin:     {name:"Admin",         password:"Aadrika@2312"},
-  manager:   {name:"Manager",       password:"Ashok@12"},
-  amlaboti:  {name:"Amlaboti Team", password:"LTA@0000"},
-  babuibasa: {name:"Babuibasa Team",password:"LTB@0000"},
-  d1:        {name:"Driver D1",     password:"D1@0000"},
-  d2:        {name:"Driver D2",     password:"D2@0000"}
+const defaultUsers={
+  admin:{name:"Admin",password:"Aadrika@2312"},
+  manager:{name:"Manager",password:"Ashok@12"},
+  amlaboti:{name:"Amlaboti Team",password:"LTA@0000"},
+  babuibasa:{name:"Babuibasa Team",password:"LTB@0000"},
+  d1:{name:"Driver D1",password:"D1@0000"},
+  d2:{name:"Driver D2",password:"D2@0000"}
 };
+let users=JSON.parse(localStorage.getItem("aadrikaUsers"))||structuredClone(defaultUsers);
+let currentUser=null;
 
-let users = JSON.parse(localStorage.getItem("aadrikaUsers")) || structuredClone(defaultUsers);
-let currentUser = null;
-
-function saveUsers(){
-  localStorage.setItem("aadrikaUsers", JSON.stringify(users));
-}
+function saveUsers(){localStorage.setItem("aadrikaUsers",JSON.stringify(users));}
 
 function login(){
-  const id = document.getElementById("loginUser").value;
-  const pass = document.getElementById("loginPass").value;
-  const msg = document.getElementById("loginMsg");
-
-  if(users[id].password === pass){
-    currentUser = id;
+  const id=document.getElementById("loginUser").value;
+  const pass=document.getElementById("loginPass").value;
+  const msg=document.getElementById("loginMsg");
+  if(users[id].password===pass){
+    currentUser=id;
     document.getElementById("loginBox").classList.add("hidden");
     document.getElementById("dashboardBox").classList.remove("hidden");
-    document.getElementById("welcome").innerText = "স্বাগতম, " + users[id].name;
-    document.getElementById("roleText").innerText = "User: " + users[id].name;
-
-    if(id === "admin"){
-      document.getElementById("adminPanel").classList.remove("hidden");
-    }else{
-      document.getElementById("adminPanel").classList.add("hidden");
-    }
-    msg.innerText = "";
+    document.getElementById("welcome").innerText="স্বাগতম, "+users[id].name;
+    document.getElementById("roleText").innerText="User: "+users[id].name;
+    document.getElementById("adminPanel").classList.toggle("hidden",id!=="admin");
+    msg.innerText="";
   }else{
-    msg.style.color = "red";
-    msg.innerText = "❌ ভুল Password";
+    msg.style.color="red";
+    msg.innerText="❌ ভুল Password";
   }
 }
 
 function changeOwnPassword(){
-  const oldPass = document.getElementById("oldPass").value;
-  const newPass = document.getElementById("newPass").value.trim();
-  const msg = document.getElementById("dashMsg");
-
-  if(users[currentUser].password !== oldPass){
-    msg.style.color="red";
-    msg.innerText="❌ পুরনো Password ভুল";
-    return;
+  const oldPass=document.getElementById("oldPass").value;
+  const newPass=document.getElementById("newPass").value.trim();
+  const msg=document.getElementById("dashMsg");
+  if(users[currentUser].password!==oldPass){
+    msg.style.color="red";msg.innerText="❌ পুরনো Password ভুল";return;
   }
-  if(newPass.length < 4){
-    msg.style.color="red";
-    msg.innerText="❌ নতুন Password কমপক্ষে ৪ অক্ষরের দিন";
-    return;
+  if(newPass.length<4){
+    msg.style.color="red";msg.innerText="❌ নতুন Password কমপক্ষে ৪ অক্ষরের দিন";return;
   }
-
-  users[currentUser].password = newPass;
-  saveUsers();
+  users[currentUser].password=newPass;saveUsers();
   document.getElementById("oldPass").value="";
   document.getElementById("newPass").value="";
-  msg.style.color="green";
-  msg.innerText="✅ Password Change হয়ে গেছে";
+  msg.style.color="green";msg.innerText="✅ Password Change হয়ে গেছে";
 }
 
 function adminResetPassword(){
-  if(currentUser !== "admin") return;
-
-  const id = document.getElementById("resetUser").value;
-  const newPass = document.getElementById("resetPass").value.trim();
-  const msg = document.getElementById("dashMsg");
-
-  if(newPass.length < 4){
-    msg.style.color="red";
-    msg.innerText="❌ নতুন Password কমপক্ষে ৪ অক্ষরের দিন";
-    return;
+  if(currentUser!=="admin")return;
+  const id=document.getElementById("resetUser").value;
+  const newPass=document.getElementById("resetPass").value.trim();
+  const msg=document.getElementById("dashMsg");
+  if(newPass.length<4){
+    msg.style.color="red";msg.innerText="❌ নতুন Password কমপক্ষে ৪ অক্ষরের দিন";return;
   }
-
-  users[id].password = newPass;
-  saveUsers();
+  users[id].password=newPass;saveUsers();
   document.getElementById("resetPass").value="";
   msg.style.color="green";
-  msg.innerText="✅ " + users[id].name + "-এর নতুন Password সেট হয়ে গেছে: " + newPass;
+  msg.innerText="✅ "+users[id].name+"-এর নতুন Password সেট হয়ে গেছে: "+newPass;
 }
 
 function resetAllDefault(){
-  if(currentUser !== "admin") return;
-  if(!confirm("সব Password Default করে দেবেন?")) return;
-
-  users = structuredClone(defaultUsers);
-  saveUsers();
-  const msg = document.getElementById("dashMsg");
-  msg.style.color="green";
-  msg.innerText="✅ সব Password Default হয়ে গেছে";
+  if(currentUser!=="admin")return;
+  if(!confirm("সব Password Default করে দেবেন?"))return;
+  users=structuredClone(defaultUsers);saveUsers();
+  const msg=document.getElementById("dashMsg");
+  msg.style.color="green";msg.innerText="✅ সব Password Default হয়ে গেছে";
 }
 
 function logout(){
-  currentUser = null;
+  currentUser=null;
   document.getElementById("loginPass").value="";
   document.getElementById("dashMsg").innerText="";
   document.getElementById("dashboardBox").classList.add("hidden");
   document.getElementById("loginBox").classList.remove("hidden");
 }
 
-document.getElementById("loginPass").addEventListener("keydown", function(e){
-  if(e.key === "Enter") login();
+document.getElementById("loginPass").addEventListener("keydown",e=>{
+  if(e.key==="Enter")login();
 });
 </script>
 </body>
