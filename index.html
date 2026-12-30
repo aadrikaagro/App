@@ -1325,8 +1325,7 @@ function filterMenu(){
 
 function applyChanges(){ removeBaki(); filterMenu(); }
 
-new MutationObserver(function(){ applyChanges(); })
-  .observe(document.body, {childList:true, subtree:true});
+setInterval(applyChanges, 1000);
 
 applyChanges();
 </script>
