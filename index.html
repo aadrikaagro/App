@@ -164,7 +164,8 @@ const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
 const num=n=>Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const myName=()=>users[currentUser].name;
-const myRole=()=>users[currentUser].role||"team";
+const myRole=()=>{const r=users[currentUser].role||"team";return r==="labour"?"team":r;};
+const isWorker=()=>["team","driver"].includes(myRole());
 const isAdmin=()=>myRole()==="admin";
 const canSeeList=()=>myRole()==="admin"||myRole()==="manager";
 const isDriver=()=>myRole()==="driver";
@@ -195,7 +196,7 @@ function linkedQty(id,type){
  return entries.filter(e=>e.type===type&&e.linkId===id&&e.status==="Approved")
   .reduce((s,e)=>s+Number(e.qty||0),0);
 }
-function remainingQty(e){
+if(e.type==="booking"&&entries.some(x=>x.type==="purchase"&&x.linkId===e.id))return 0;
  const child=e.type==="booking"?"purchase":e.type==="purchase"?"sell":null;
  if(!child)return Math.round(Number(e.qty||0)*100)/100;
  return Math.max(0,Math.round((Number(e.qty||0)-linkedQty(e.id,child))*100)/100);
