@@ -1281,6 +1281,26 @@ function loadPresence(){
 }
 ensureNumbers();buildLoginUsers();
 loginPass.addEventListener("keydown",e=>{if(e.key==="Enter")login();});
+ /* Delivery Challan - Admin only */
+(function(){
+let challans=JSON.parse(localStorage.getItem("aadrika_challans")||"[]");
+const esc2=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const listOf=a=>!Array.isArray(a)?[]:a.map(x=>typeof x==="string"?x:(x.number||x.vehicleNo||x.name||x.millName||x.paddyName||"")).filter(Boolean);
+const vehiclesList=()=>listOf(window.vehicles);
+const millsList=()=>listOf(window.riceMills||window.mills||window.riceMillList);
+const paddyList=()=>listOf(window.paddyTypes||window.paddies||window.paddyList);
+const opts=a=>a.map(x=>`<option value="${esc2(x)}">`).join("");
+const billNo=()=>{const d=new Date(),y=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;return "AGT/"+String(y).slice(2)+"-"+String(y+1).slice(2)+"/"+String(challans.length+1).padStart(3,"0");};
+function row(){return `<div class="chRow" style="display:flex;gap:6px;margin:6px 0"><input list="chPaddy" class="chP" placeholder="Paddy Name" style="flex:2"><input type="number" class="chB" placeholder="Bags" style="flex:1" oninput="chTotal()"><button type="button" onclick="this.parentNode.remove();chTotal()">✕</button></div>`;}
+window.chTotal=()=>{let t=0;document.querySelectorAll(".chB").forEach(i=>t+=Number(i.value||0));document.getElementById("chTot").textContent=t;};
+window.chAddRow=()=>{document.getElementById("chRows").insertAdjacentHTML("beforeend",row());};
+function bill(c){return `<div style="background:#fff;color:#000;max-width:340px;margin:12px auto;padding:18px;font-family:monospace;border:1px solid #999"><div style="text-align:center"><b style="font-size:19px">AADRIKA AGRO</b><br><b>DELIVERY CHALLAN</b><br>- - - - - - - - - - - - - -</div><br>Bill No : ${esc2(c.billNo)}<br>Date : ${esc2(c.date)}<br>Vehicle : ${esc2(c.vehicle)}<br>Rice Mill : ${esc2(c.mill)}<br>Party : ${esc2(c.party)}<br><br>- - - - - - - - - - - - - -<br><b>Paddy Name</b><span style="float:right"><b>Bags</b></span><br>${c.items.map(i=>esc2(i.paddy)+`<span style="float:right">${i.bags}</span><br>`).join("")}- - - - - - - - - - - - - -<br><b>TOTAL BAGS</b><span style="float:right"><b>${c.total}</b></span><div style="height:260px"></div></div>`;}
+window.chSave=()=>{const items=[...document.querySelectorAll(".chRow")].map(r=>({paddy:r.querySelector(".chP").value.trim(),bags:Number(r.querySelector(".chB").value||0)})).filter(i=>i.paddy&&i.bags);if(!items.length)return alert("Paddy Name ar Bags din");const c={billNo:billNo(),date:document.getElementById("chDate").value.split("-").reverse().join("-"),vehicle:document.getElementById("chVeh").value,mill:document.getElementById("chMill").value,party:document.getElementById("chParty").value,items,total:items.reduce((s,i)=>s+i.bags,0)};challans.push(c);localStorage.setItem("aadrika_challans",JSON.stringify(challans));document.getElementById("chOut").innerHTML=bill(c);chList();};
+function chList(){const b=document.getElementById("chList");if(b)b.innerHTML=challans.slice().reverse().map((c,i)=>`<button style="display:block;width:100%;margin:5px 0" onclick="document.getElementById('chOut').innerHTML=window.chBill(${challans.length-1-i})">${esc2(c.billNo)} | ${esc2(c.date)} | ${esc2(c.party)} | ${c.total} Bags</button>`).join("");}
+window.chBill=i=>bill(challans[i]);
+window.chOpen=()=>{let d=document.getElementById("chPage");if(!d){d=document.createElement("div");d.id="chPage";d.style.cssText="position:fixed;inset:0;background:#f4f4f4;z-index:9999;overflow:auto;padding:14px";document.body.appendChild(d);}d.style.display="block";d.innerHTML=`<button onclick="document.getElementById('chPage').style.display='none'">← Back</button><h2>Delivery Challan</h2><p><b>Bill No:</b> ${billNo()}</p><label>Date</label><input type="date" id="chDate" value="${new Date().toISOString().slice(0,10)}" style="display:block;width:100%;margin:5px 0 12px"><label>Vehicle No</label><input list="chVehL" id="chVeh" style="display:block;width:100%;margin:5px 0 12px"><datalist id="chVehL">${opts(vehiclesList())}</datalist><label>Rice Mill Name</label><input list="chMillL" id="chMill" style="display:block;width:100%;margin:5px 0 12px"><datalist id="chMillL">${opts(millsList())}</datalist><label>Party Name</label><input id="chParty" style="display:block;width:100%;margin:5px 0 12px"><datalist id="chPaddy">${opts(paddyList())}</datalist><div id="chRows">${row()}</div><button onclick="chAddRow()">+ Add Paddy</button><h3>Total Bags: <span id="chTot">0</span></h3><button onclick="chSave()" style="width:100%;padding:12px">Save Challan</button><div id="chOut"></div><h3>Old Challans</h3><div id="chList"></div>`;chList();};
+setInterval(()=>{try{if(typeof currentUser!=="undefined"&&currentUser&&typeof myRole==="function"&&myRole()==="admin"&&!document.getElementById("chBtn")){const b=document.createElement("button");b.id="chBtn";b.textContent="Delivery Challan";b.style.cssText="position:fixed;right:14px;bottom:74px;z-index:9998;padding:12px 16px;border-radius:24px";b.onclick=chOpen;document.body.appendChild(b);}}catch(e){}},1000);
+})();
 </script>
 </body>
 </html>
