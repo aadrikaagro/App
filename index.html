@@ -234,7 +234,7 @@ function login(){
  loginPage.classList.add("hidden");appWrap.classList.remove("hidden");
  welcome.innerText=myName();topUser.innerText=myName();
  if(window.innerWidth<=760)sidebar.classList.add("closed");
- buildMenu();openPage(isDriver()?"mywork":"dashboard");startPresence();
+ buildMenu();openPage(isWorker()?"mywork":"dashboard");startPresence();
 }
 function logout(){
  stopPresence();currentUser=null;loginPass.value="";loginMsg.innerText="";buildLoginUsers();
@@ -243,15 +243,15 @@ function logout(){
 function buildMenu(){
  const role=myRole();
  menu.innerHTML=menus.filter(m=>{
-  if(isDriver())return ["mywork","purchase","password"].includes(m[0]);
+  if(isWorker())return ["mywork","booking","purchase","password"].includes(m[0]);
   if(m[0]==="admin")return role==="admin";
-  if(m[0]==="mywork")return role==="team";
+  if(m[0]==="mywork")return false;
   return true;
  }).map(m=>`<button data-page="${m[0]}" onclick="openPage('${m[0]}')">${m[1]}</button>`).join("")
  +`<button onclick="logout()">🚪 Logout</button>`;
 }
 function openPage(page){
- if(isDriver()&&!["mywork","purchase","password"].includes(page))page="mywork";
+ if(isWorker()&&!["mywork","booking","purchase","password"].includes(page))page="mywork";
  currentPage=page;appMsg.innerText="";
  if(window.innerWidth<=760)sidebar.classList.add("closed");
  document.querySelectorAll(".menu button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
@@ -295,8 +295,8 @@ function linkOptions(type){
  const parent=type==="purchase"?"booking":"purchase";
  const label=type==="purchase"?"Booking":"Purchase";
  return `<option value="">-- Select ${label} No --</option>`+
-  entries.filter(e=>e.type===parent&&e.status==="Approved")
-  .map(e=>`<option value="${e.id}">${esc(e.no||"")} | ${esc(e.party)} | Baki ${remainingQty(e)} Quintal | ${money(e.amount)}</option>`).join("");
+  entries.filter(e=>e.type===parent&&e.status==="Approved"&&!(parent==="booking"&&entries.some(x=>x.type==="purchase"&&x.linkId===e.id)))
+  .map(e=>`<option value="${e.id}">${esc(e.no||"")} | ${esc(e.party)} | ${parent==="booking"?"Booking "+Number(e.qty||0):"Baki "+remainingQty(e)} Quintal | ${money(e.amount)}</option>`).join("");
 }
 function itemRowHtml(it){
  it=it||{};
@@ -592,7 +592,7 @@ function showForm(type){
  calcItems();renderEntryTable(type);
 }
 function addEntry(type){
- if(isDriver()&&type!=="purchase")return showMsg("❌ Driver shudhu Purchase korte parbe",false);
+ if(isWorker()&&!["booking","purchase"].includes(type))return showMsg("❌ Shudhu Booking / Purchase korte parben",false);
  if(!fDate.value||!fParty.value||fParty.value==="__new__")
   return showMsg(type==="sell"?"❌ Select Date and Rice Mill":
    type==="purchase"?"❌ Age Booking No select korun, party nije asbe":"❌ Select Date and Party",false);
