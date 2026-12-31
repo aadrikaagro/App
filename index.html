@@ -2062,5 +2062,23 @@ setInterval(()=>{
     document.querySelectorAll(".list-search").forEach(b=>b.remove());
 },300);
 </script>
+ <script>
+// Party Ledger: Shudhu Admin + Admin Approved Manager
+function canSeeLedger(){
+  return isAdmin()||(canSeeList()&&approved(users[currentUser]||{}));
+}
+const _showPartyLedger=showPartyLedger;
+showPartyLedger=function(){
+  if(!canSeeLedger())
+    return showMsg("❌ Party Ledger shudhu Admin / Approved Manager dekhte parbe",false);
+  _showPartyLedger();
+};
+setInterval(()=>{
+  const btn=document.getElementById("ledgerBtn");
+  if(btn)btn.style.display=canSeeLedger()?"block":"none";
+  if(!canSeeLedger()&&document.getElementById("ledgerParty"))
+    openPage(currentPage);
+},500);
+</script>
 </body>
 </html>
