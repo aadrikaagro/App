@@ -1305,5 +1305,105 @@ const chSt=document.createElement("style");chSt.textContent="#chBtn{width:auto!i
 setInterval(()=>{const b=document.getElementById("chBtn");if(!b||b.dataset.m)return;const v=[...document.querySelectorAll("button,div,a")].find(e=>e.textContent.trim().includes("Vehicle List")&&e.textContent.trim().length<25);if(v&&v.parentElement){b.dataset.m=1;b.style.cssText="position:static;width:100%;margin:6px 0;padding:12px;display:block";v.parentElement.appendChild(b);}},500);
 })();
 </script>
+ <script>
+// Logo
+document.head.insertAdjacentHTML("beforeend",
+ '<link rel="icon" type="image/png" href="logo.png">'+
+ '<link rel="apple-touch-icon" href="logo.png">'+
+ '<meta name="theme-color" content="#431407">');
+document.querySelectorAll(".logo").forEach(d=>{
+ d.innerHTML='<img src="logo.png" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';
+});
+// Menu-te Search Bill
+menus.splice(menus.findIndex(m=>m[0]==="password"),0,["searchbill","🔍 Search Bill"]);
+const _buildMenu=buildMenu;
+buildMenu=function(){
+ _buildMenu();
+ if(isWorker()){
+  const b=document.createElement("button");
+  b.dataset.page="searchbill";b.innerText="🔍 Search Bill";
+  b.onclick=()=>openPage("searchbill");
+  menu.insertBefore(b,menu.lastElementChild);
+ }
+};
+const _openPage=openPage;
+openPage=function(page){
+ if(page!=="searchbill")return _openPage(page);
+ currentPage=page;appMsg.innerText="";
+ if(window.innerWidth<=760)sidebar.classList.add("closed");
+ document.querySelectorAll(".menu button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ pageTitle.innerText="🔍 Search Bill";
+ showSearchBill();window.scrollTo(0,0);
+};
+function showSearchBill(){
+ content.innerHTML=`<div class="section"><h3>🔍 Search Bill</h3>
+ <label>Bill No. (BK / PU / SL / PY)</label>
+ <input id="sbNo" placeholder="Jemon: BK-001 ba sudhu 1" onkeydown="if(event.key==='Enter')doSearchBill()">
+ <button onclick="doSearchBill()">Search</button>
+ <div id="sbResult"></div></div>`;
+}
+function doSearchBill(){
+ const q=sbNo.value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+ if(!q)return showMsg("❌ Bill No. likhun",false);
+ const list=entries.filter(e=>{
+  const no=String(e.no||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  return no===q||(/^\d+$/.test(q)&&no.endsWith(q.padStart(3,"0")));
+ });
+ sbResult.innerHTML=list.length?list.map(e=>`
+ <div class="section"><h3>${esc(e.no)} — ${esc(e.type.toUpperCase())} BILL</h3>
+ Date: ${esc(e.date)}<br>${e.type==="sell"?"Rice Mill":"Party"}: <b>${esc(e.party)}</b><br>
+ ${e.linkNo?`Link No: <b>${esc(e.linkNo)}</b><br>`:""}
+ ${e.beneficiary?`Beneficiary: ${esc(e.beneficiary)}<br>`:""}
+ ${itemsHtml(e)}
+ ${e.qty?`Total Qty: <b>${Number(e.qty).toFixed(2)} Quintal</b><br>`:""}
+ Amount: <b>${money(e.amount)}</b><br>Status: ${esc(e.status)}<br>
+ ${e.note?`Note: ${esc(e.note)}<br>`:""}Entry By: ${esc(e.by)}
+ ${e.editedBy?`<br>Last Edit: ${esc(e.editedBy)}`:""}<br>
+ <button class="small green" onclick="printBill(${e.id})">🧾 Bill Print</button>
+ ${isAdmin()?`<button class="small" onclick="editBill(${e.id})">✏️ Edit (Admin)</button>`:""}
+ </div>`).join(""):"<p>❌ Ei Bill No. paoya gelo na.</p>";
+}
+function editBill(id){
+ if(!isAdmin())return;
+ const e=entries.find(x=>x.id===id);if(!e)return;
+ const items=(e.items&&e.items.length)?e.items:[{paddy:e.details||"",qty:e.qty||0,rate:e.rate||0}];
+ sbResult.innerHTML=`<div class="section"><h3>✏️ Edit ${esc(e.no)}</h3>
+ <label>Date</label><input type="date" id="ebDate" value="${esc(e.date)}">
+ <label>${e.type==="sell"?"Rice Mill":"Party"}</label><input id="ebParty" value="${esc(e.party)}">
+ ${e.type==="payment"?`<label>Beneficiary</label><input id="ebBen" value="${esc(e.beneficiary||"")}">
+ <label>Details</label><input id="ebDetails" value="${esc(e.details||"")}">
+ <label>Amount ₹</label><input type="number" id="ebAmount" value="${e.amount||0}">`:
+ items.map((it,i)=>`<label>Item ${i+1} Paddy</label><input class="ebPaddy" value="${esc(it.paddy)}">
+ <label>Qty (Quintal)</label><input type="number" step="0.01" class="ebQty" value="${it.qty}">
+ <label>Rate ₹</label><input type="number" step="0.01" class="ebRate" value="${it.rate}">`).join("")}
+ ${e.type==="booking"?`<label>Loading Date</label><input type="date" id="ebLoadDate" value="${esc(e.loadingDate||"")}">
+ <label>Loading Place</label><input id="ebLoadPlace" value="${esc(e.loadingPlace||"")}">`:""}
+ <label>Note</label><textarea id="ebNote" rows="2">${esc(e.note||"")}</textarea>
+ <button class="green" onclick="saveEditBill(${e.id})">💾 Update Bill</button>
+ <button class="gray" onclick="doSearchBill()">Cancel</button></div>`;
+}
+function saveEditBill(id){
+ if(!isAdmin())return;
+ const e=entries.find(x=>x.id===id);if(!e)return;
+ e.date=ebDate.value;e.party=ebParty.value.trim();e.note=ebNote.value.trim();
+ if(e.type==="payment"){
+  e.beneficiary=ebBen.value.trim();e.details=ebDetails.value.trim();
+  e.amount=+ebAmount.value||0;
+ }else{
+  const p=[...document.querySelectorAll(".ebPaddy")],
+        q=[...document.querySelectorAll(".ebQty")],
+        r=[...document.querySelectorAll(".ebRate")];
+  e.items=p.map((x,i)=>({paddy:x.value.trim(),qty:+q[i].value||0,rate:+r[i].value||0,
+   amount:Math.round((+q[i].value||0)*(+r[i].value||0)*100)/100})).filter(it=>it.paddy);
+  e.qty=e.items.reduce((s,it)=>s+it.qty,0);
+  e.amount=e.items.reduce((s,it)=>s+it.amount,0);
+  e.rate=e.qty?Math.round(e.amount/e.qty*100)/100:0;
+  e.details=e.items.map(it=>it.paddy).join(", ");
+ }
+ if(e.type==="booking"){e.loadingDate=ebLoadDate.value;e.loadingPlace=ebLoadPlace.value.trim();}
+ e.editedBy=myName()+" "+new Date().toLocaleString("en-IN");
+ saveEntries();doSearchBill();showMsg("✅ "+e.no+" Update hoye geche");
+}
+</script>
 </body>
 </html>
