@@ -1847,5 +1847,211 @@ new MutationObserver(()=>{
   });
 }).observe(document.getElementById("content"),{childList:true,subtree:true});
 </script>
+ <style>
+.list-search{margin-bottom:4px;background:#fffbe6;border:2px solid #f0c040}
+</style>
+<script>
+// Sob List-e Search
+function addListSearch(){
+  document.querySelectorAll("select").forEach(sel=>{
+    if(sel.dataset.searchAdded||sel.options.length<5)return;
+    sel.dataset.searchAdded=1;
+    const all=[...sel.options].map(o=>({value:o.value,text:o.text}));
+    const box=document.createElement("input");
+    box.className="list-search";
+    box.placeholder="🔍 Search korun... naam likhun";
+    sel.before(box);
+    box.oninput=()=>{
+      const q=box.value.trim().toLowerCase();
+      const cur=sel.value;
+      const match=all.filter(o=>
+        !o.value||o.value==="__new__"||!q||
+        o.text.toLowerCase().includes(q));
+      sel.innerHTML=match.map(o=>
+        `<option value="${esc(o.value)}">${esc(o.text)}</option>`).join("");
+      if(match.some(o=>o.value===cur))sel.value=cur;
+      else if(q&&match.filter(o=>o.value&&o.value!=="__new__").length===1){
+        sel.value=match.find(o=>o.value&&o.value!=="__new__").value;
+        sel.dispatchEvent(new Event("change"));
+      }
+    };
+  });
+}
+new MutationObserver(addListSearch)
+  .observe(document.getElementById("content"),{childList:true,subtree:true});
+addListSearch();
+</script>
+ <style>
+#syncBadge{position:fixed;top:8px;right:8px;z-index:9999;padding:5px 12px;
+ border-radius:20px;font-size:13px;font-weight:bold;color:#fff;background:#888}
+#ledgerBtn{position:fixed;bottom:16px;right:16px;z-index:9999;width:auto;
+ padding:12px 18px;border-radius:30px;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.tally td,.tally th{border:1px solid #999;padding:6px;font-size:14px}
+.tally th{background:#e8f0e8}
+</style>
+<div id="syncBadge">● Sync</div>
+<button id="ledgerBtn" onclick="showPartyLedger()">📒 Party Ledger</button>
+<script>
+// Sync Status
+const syncBadge=document.getElementById("syncBadge");
+function setSync(txt,color){syncBadge.textContent=txt;syncBadge.style.background=color;}
+function syncState(){
+  if(!navigator.onLine)setSync("🔴 Offline, Net Nei","#c62828");
+  else setSync("🟢 Synced","#2e7d32");
+}
+window.addEventListener("online",()=>{setSync("🟡 Sync Hochhe...","#ef6c00");
+  setTimeout(syncState,2000);});
+window.addEventListener("offline",syncState);
+const _saveAllSync=saveAll;
+saveAll=function(){_saveAllSync();
+  if(!navigator.onLine)return syncState();
+  setSync("🟡 Saving...","#ef6c00");setTimeout(syncState,1800);};
+syncState();
+setInterval(()=>{document.getElementById("ledgerBtn").style.display=
+  currentUser?"block":"none";},1000);
+
+// Party Ledger (Tally Style): Shudhu Purchase + Payment
+function showPartyLedger(){
+  const names=[...new Set([...parties.map(p=>p.name),
+    ...entries.filter(e=>["purchase","payment"].includes(e.type)).map(e=>e.party)])]
+    .filter(Boolean).sort();
+  content.innerHTML=`<div class="section"><h3>📒 Party Ledger</h3>
+   <label>Party Name</label>
+   <select id="ledgerParty"><option value="">-- Party Select Korun --</option>
+   ${names.map(n=>`<option>${esc(n)}</option>`).join("")}</select>
+   <label>From Date</label><input type="date" id="ledgerFrom">
+   <label>To Date</label><input type="date" id="ledgerTo">
+   <button onclick="renderLedger()">Ledger Dekhun</button>
+   <div id="ledgerBox"></div></div>`;
+}
+function renderLedger(){
+  const party=ledgerParty.value,from=ledgerFrom.value,to=ledgerTo.value;
+  if(!party)return showMsg("❌ Age Party select korun",false);
+  const list=entries.filter(e=>e.party===party&&e.status==="Approved"&&
+    ["purchase","payment"].includes(e.type))
+    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id);
+  let bal=0,rows="";
+  list.forEach(e=>{
+    const isPur=e.type==="purchase";
+    const debit=!isPur&&e.details==="Paid"?Number(e.amount||0):0;
+    const credit=isPur||e.details!=="Paid"?Number(e.amount||0):0;
+    if(from&&e.date<from){bal+=credit-debit;return;}
+    if(to&&e.date>to)return;
+    bal+=credit-debit;
+    rows+=`<tr><td>${esc(e.date)}</td>
+     <td>${isPur?"Purchase A/c":e.details==="Paid"?"Cash/Bank A/c":"Cash/Bank A/c"}
+     ${e.note?"<br><small>"+esc(e.note)+"</small>":""}</td>
+     <td>${isPur?"Purchase":"Payment"}</td><td>${esc(e.no||"")}</td>
+     <td class="num">${debit?money(debit):""}</td>
+     <td class="num">${credit?money(credit):""}</td></tr>`;
+  });
+  ledgerBox.innerHTML=`<h4 style="text-align:center">${esc(party)}<br>
+   <small>Ledger Account</small></h4>
+   <div class="table-wrap"><table class="tally" style="width:100%;border-collapse:collapse">
+   <thead><tr><th>Date</th><th>Particulars</th><th>Vch Type</th><th>Vch No</th>
+   <th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+   <tbody>${rows||'<tr><td colspan="6">Kono Purchase / Payment nei</td></tr>'}</tbody>
+   </table></div>
+   <p style="text-align:right"><b>Closing Balance: ${money(Math.abs(bal))}
+   ${bal>=0?"Cr (Party Pabe)":"Dr (Party Debe)"}</b></p>
+   <button class="green no-print" onclick="window.print()">🖨️ Print</button>`;
+}
+</script>
+ <script>
+// Bill-e Qty-r pase Quintal
+const _printBillQty=printBill;
+printBill=function(id){
+  _printBillQty(id);
+  const paper=document.getElementById("billPaper");
+  if(!paper)return;
+  paper.querySelectorAll("th,td,b,span,div").forEach(el=>{
+    if(el.children.length)return;
+    const t=el.textContent.trim();
+    if(t==="Qty")el.textContent="Qty (Quintal)";
+    if(t==="Total Qty")el.textContent="Total Qty (Quintal)";
+  });
+  paper.querySelectorAll("table").forEach(table=>{
+    const heads=[...table.querySelectorAll("th")];
+    const qi=heads.findIndex(h=>h.textContent.includes("Qty"));
+    if(qi<0)return;
+    table.querySelectorAll("tr").forEach(row=>{
+      const cell=row.children[qi];
+      if(!cell||cell.tagName==="TH")return;
+      const t=cell.textContent.trim();
+      if(/^\d+(\.\d+)?$/.test(t))cell.textContent=t+" Quintal";
+    });
+  });
+  if(!paper.querySelector("table")){
+    paper.innerHTML=paper.innerHTML
+      .replace(/Qty\s*:/g,"Qty (Quintal) :")
+      .replace(/(\d+\.\d{2})(\s*<br>)/g,"$1 Quintal$2");
+  }
+};
+</script>
+ <script>
+// Bill No: AAT/BK/26-27/001 Format + Bill Search
+const billCode={booking:"BK",purchase:"PU",sell:"SE",payment:"PB",expense:"EX"};
+function fyLabel(dateStr){
+  const d=new Date(dateStr||today()),y=d.getFullYear(),m=d.getMonth()+1;
+  const s=m>=4?y:y-1;
+  return String(s).slice(2)+"-"+String(s+1).slice(2);
+}
+function billSerial(no){const m=String(no||"").match(/(\d+)\s*$/);return m?+m[1]:0;}
+function makeBillNo(type,dateStr,serial){
+  return "AAT/"+billCode[type]+"/"+fyLabel(dateStr)+"/"+
+    String(serial).padStart(3,"0");
+}
+nextNo=function(type){
+  const dateStr=(document.getElementById("fDate")||{}).value||today();
+  const fy=fyLabel(dateStr);
+  const max=entries.filter(e=>e.type===type&&e.no&&e.no.includes("/"+fy+"/"))
+    .reduce((m,e)=>Math.max(m,billSerial(e.no)),0);
+  return makeBillNo(type,dateStr,max+1);
+};
+function convertBillNos(){
+  let changed=false;
+  entries.forEach(e=>{
+    if(!billCode[e.type])return;
+    const want=makeBillNo(e.type,e.date,billSerial(e.no)||1);
+    if(e.no!==want){e.no=want;changed=true;}
+  });
+  entries.forEach(e=>{
+    const ids=e.linkIds&&e.linkIds.length?e.linkIds:(e.linkId?[e.linkId]:[]);
+    const nos=ids.map(id=>{const x=entries.find(y=>y.id===id);
+      return x?x.no:"";}).filter(Boolean).join(", ");
+    if(nos&&e.linkNo!==nos){e.linkNo=nos;changed=true;}
+  });
+  if(changed)saveAll();
+  return changed;
+}
+convertBillNos();
+setInterval(()=>{
+  const typing=["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName);
+  if(convertBillNos()&&currentUser&&!typing)openPage(currentPage);
+},3000);
+
+// Bill Search
+function billSearchHtml(){
+  return `<div class="section no-print" id="billSearchBox">
+   <label>🔍 Bill Search (Puro No ba shudhu 1, 2, 3...)</label>
+   <input id="billSearchInput" placeholder="AAT/BK/26-27/001 ba 1"
+    oninput="runBillSearch()">
+   <div id="billSearchResult"></div></div>`;
+}
+function runBillSearch(){
+  const q=billSearchInput.value.trim().toLowerCase();
+  const box=document.getElementById("billSearchResult");
+  if(!q){box.innerHTML="";return;}
+  const list=/^\d+$/.test(q)
+    ?entries.filter(e=>billSerial(e.no)===+q)
+    :entries.filter(e=>String(e.no||"").toLowerCase().includes(q));
+  box.innerHTML=`<p><b>Mot ${list.length} ta Bill</b></p>`+
+    (list.length?entryList(list):"<p>Kono Bill paoa jayni</p>");
+}
+new MutationObserver(()=>{
+  if(!currentUser||document.getElementById("billSearchBox"))return;
+  content.insertAdjacentHTML("afterbegin",billSearchHtml());
+}).observe(document.getElementById("content"),{childList:true});
+</script>
 </body>
 </html>
