@@ -1746,5 +1746,29 @@ showDashboard = function(){
     `📅 Booking<br><b>${bookings.length} ta Booking</b><br>${qty.toFixed(2)} Quintal`;
 };
 </script>
+<script>
+// Booking Slip-e Rate/Amount Thakbe Na (Final)
+new MutationObserver(()=>{
+  if(!billPaper.textContent.includes("BOOKING BILL")) return;
+  billPaper.querySelectorAll("table tr").forEach(tr=>{
+    [...tr.children].slice(2).forEach(td=>td.remove());
+  });
+  billPaper.querySelectorAll("table tfoot tr").forEach(tr=>{
+    if(tr.textContent.includes("GRAND TOTAL")) tr.remove();
+  });
+  const no=(billPaper.textContent.match(/Bill No :\s*(\S+)/)||[])[1];
+  const e=entries.find(x=>x.no===no&&x.type==="booking");
+  const a=billPaper.querySelector('a[href*="wa.me"]');
+  if(e&&a){
+    const party=parties.find(p=>p.name===e.party);
+    const phone=party&&party.phone?"91"+String(party.phone).replace(/\D/g,"").slice(-10):"";
+    const txt=encodeURIComponent(
+      `Aadrika Agro Trading\nBOOKING BILL ${e.no||""}\nDate: ${e.date}\n${e.party||""}\n`+
+      (e.items||[]).map(it=>`${it.paddy}: ${it.qty} Quintal`).join("\n")+
+      `\nTotal Qty: ${e.qty} Quintal\nLoading: ${e.loadingDate||"-"} ${e.loadingPlace||""}`);
+    a.href=`https://wa.me/${phone}?text=${txt}`;
+  }
+}).observe(billPaper,{childList:true});
+</script>
 </body>
 </html>
