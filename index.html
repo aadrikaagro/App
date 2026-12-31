@@ -1405,5 +1405,113 @@ function saveEditBill(id){
  saveEntries();doSearchBill();showMsg("✅ "+e.no+" Update hoye geche");
 }
 </script>
+ <script>
+// Sell-e ekadhik Purchase No
+linkedQty=function(id,type){
+ return entries.filter(e=>e.type===type&&e.status==="Approved").reduce((s,e)=>{
+  if(e.items&&e.items.some(it=>it.purchaseId))
+   return s+e.items.filter(it=>Number(it.purchaseId)===Number(id))
+    .reduce((a,it)=>a+Number(it.qty||0),0);
+  return s+(e.linkId===id?Number(e.qty||0):0);
+ },0);
+};
+collectItems=function(){
+ return [...document.querySelectorAll(".bill-item")].map(row=>({
+  paddy:row.querySelector(".itemPaddy").value,
+  qty:+row.querySelector(".itemQty").value||0,
+  rate:+row.querySelector(".itemRate").value||0,
+  amount:(+row.querySelector(".itemQty").value||0)*(+row.querySelector(".itemRate").value||0),
+  purchaseId:row.dataset.purchaseId?Number(row.dataset.purchaseId):null,
+  purchaseNo:row.dataset.purchaseNo||"",
+  party:row.dataset.party||""
+ })).filter(it=>it.paddy||it.qty||it.rate);
+};
+const _showForm2=showForm;
+showForm=function(type){
+ _showForm2(type);
+ if(type!=="sell")return;
+ fLink.setAttribute("onchange","onSellPurchase(this)");
+ fLink.insertAdjacentHTML("afterend",
+  `<div id="morePurchase"></div>
+   <button type="button" class="green" onclick="addPurchaseRow()">+ Add Purchase No (Aro Party-r Dhan)</button>
+   <div id="sellPurchaseInfo"></div>`);
+};
+function addPurchaseRow(){
+ morePurchase.insertAdjacentHTML("beforeend",
+  `<label>Purchase No</label>
+   <div style="display:flex;gap:6px">
+    <select class="sellPurchase" onchange="onSellPurchase(this)" style="flex:1">${linkOptions("sell")}</select>
+    <button type="button" class="small red" onclick="removePurchaseRow(this)">✖</button>
+   </div>`);
+}
+function selectedPurchaseIds(){
+ return [fLink,...document.querySelectorAll(".sellPurchase")]
+  .map(s=>Number(s.value)).filter(Boolean);
+}
+function onSellPurchase(sel){
+ const prev=sel.dataset.prev;
+ if(prev)document.querySelectorAll(`.bill-item[data-purchase-id="${prev}"]`)
+  .forEach(r=>r.remove());
+ sel.dataset.prev=sel.value||"";
+ const e=entries.find(x=>x.id===Number(sel.value));
+ if(!e){calcItems();sellInfo();return;}
+ if(selectedPurchaseIds().filter(id=>id===e.id).length>1){
+  showMsg("❌ "+e.no+" agei add kora ache",false);
+  sel.value="";sel.dataset.prev="";calcItems();sellInfo();return;
+ }
+ if(!document.querySelector(".bill-item"))billItems.innerHTML="";
+ else if(document.querySelectorAll(".bill-item").length===1){
+  const r=document.querySelector(".bill-item");
+  if(!r.dataset.purchaseId&&!r.querySelector(".itemPaddy").value)r.remove();
+ }
+ const items=(e.items&&e.items.length)?e.items
+  :[{paddy:e.details,qty:remainingQty(e),rate:e.rate}];
+ items.forEach(it=>{
+  addItemRow(it);
+  const row=billItems.lastElementChild;
+  row.dataset.purchaseId=e.id;row.dataset.purchaseNo=e.no;row.dataset.party=e.party;
+  row.insertAdjacentHTML("afterbegin",
+   `<b>${esc(e.no)} | ${esc(e.party)}</b>`);
+ });
+ calcItems();sellInfo();
+}
+function removePurchaseRow(btn){
+ const sel=btn.parentElement.querySelector(".sellPurchase");
+ if(sel.dataset.prev)document.querySelectorAll(
+  `.bill-item[data-purchase-id="${sel.dataset.prev}"]`).forEach(r=>r.remove());
+ btn.parentElement.previousElementSibling.remove();
+ btn.parentElement.remove();calcItems();sellInfo();
+}
+function sellInfo(){
+ const list=selectedPurchaseIds().map(id=>entries.find(e=>e.id===id)).filter(Boolean);
+ sellPurchaseInfo.innerHTML=list.length?
+  `<p><b>Mot ${list.length} ta Purchase:</b> `+
+  list.map(e=>esc(e.no)+" ("+esc(e.party)+")").join(", ")+"</p>":"";
+}
+const _addEntry2=addEntry;
+addEntry=function(type){
+ if(type!=="sell")return _addEntry2(type);
+ if(!fDate.value||!fParty.value||fParty.value==="__new__")
+  return showMsg("❌ Select Date and Rice Mill",false);
+ const links=selectedPurchaseIds().map(id=>entries.find(e=>e.id===id)).filter(Boolean);
+ if(!links.length)return showMsg("❌ Kompokkhe 1 ta Purchase No dite hobe",false);
+ const items=collectItems();
+ if(!items.length)return showMsg("❌ Kompokkhe 1 ta item-e Paddy, Quantity, Rate dite hobe",false);
+ if(items.some(it=>!it.paddy||!it.qty||!it.rate))
+  return showMsg("❌ Ekta item ordhek bhora ache. Sob din, noile faka kore din",false);
+ const tq=items.reduce((s,it)=>s+it.qty,0),ta=items.reduce((s,it)=>s+it.amount,0);
+ const entry={id:Date.now(),no:nextNo(type),type,date:fDate.value,party:fParty.value,
+  beneficiary:"",details:items.map(it=>it.paddy).join(", "),items,qty:tq,
+  rate:tq?Math.round(ta/tq*100)/100:0,amount:ta,note:fNote.value.trim(),by:myName(),
+  linkId:links[0].id,linkIds:links.map(e=>e.id),
+  linkNo:links.map(e=>e.no).join(", "),
+  loadingDate:"",loadingPlace:"",vehicle:"",vehicleRate:0,vehicleFare:0,driver:"",
+  driverDaily:0,driverDays:1,driverWage:0,labours:[],labourRate:28,wage:0,
+  unloading:0,status:"Pending"};
+ entries.unshift(entry);listAll=false;listFrom=entry.date;listTo=entry.date;
+ saveEntries();openPage(type);
+ showMsg("⏳ "+entry.no+" Saved. Admin Approval baki ache");
+};
+</script>
 </body>
 </html>
