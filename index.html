@@ -2053,5 +2053,17 @@ new MutationObserver(()=>{
   content.insertAdjacentHTML("afterbegin",billSearchHtml());
 }).observe(document.getElementById("content"),{childList:true});
 </script>
+ <script>
+// Login Page-e Search Thakbe Na
+const _addListSearch=addListSearch;
+addListSearch=function(){
+  if(!currentUser)return;
+  _addListSearch();
+};
+setInterval(()=>{
+  if(!currentUser)
+    document.querySelectorAll(".list-search").forEach(b=>b.remove());
+},500);
+</script>
 </body>
 </html>
