@@ -1556,5 +1556,182 @@ removePurchaseRow=function(btn){
  btn.parentElement.remove();calcItems();sellInfo();
 };
 </script>
+ <script>
+// ===== Aadrika: Ardrota + Stock + Baki + Cash + Backup + WhatsApp + Audit =====
+
+// --- 1) Sell-e Ardrota -> Net Weight ---
+const _showFormMoist = showForm;
+showForm = function(type){
+  _showFormMoist(type);
+  if(type !== "sell") return;
+  fNote.insertAdjacentHTML("beforebegin", `
+    <label>Ardrota / Moisture (%)</label>
+    <input type="number" step="0.1" id="fMoisture" placeholder="Jemon: 18" oninput="calcMoisture()">
+    <label>Katar Sima / Base (%)</label>
+    <select id="fMoistBase" onchange="calcMoisture()">
+      <option value="15">15% er upor katbe</option>
+      <option value="17">17% er upor katbe</option>
+    </select>
+    <div class="bill-total" id="moistInfo">Gross: 0 Q | Kata: 0 Q | <b>Net: 0 Q</b></div>`);
+  document.querySelectorAll(".itemQty,.itemRate").forEach(i =>
+    i.addEventListener("input", calcMoisture));
+  calcMoisture();
+};
+function moistCalc(){
+  const gross = collectItems().reduce((s,it)=>s+Number(it.qty||0),0);
+  const moist = +document.getElementById("fMoisture")?.value || 0;
+  const base  = +document.getElementById("fMoistBase")?.value || 15;
+  const kata = gross * Math.max(0, moist-base) / 100;
+  return {gross, moist, base, kata, net: gross-kata};
+}
+function calcMoisture(){
+  const m = moistCalc(), box = document.getElementById("moistInfo");
+  if(box) box.innerHTML =
+    `Gross: ${m.gross.toFixed(2)} Q | Ardrota: ${m.moist}% (Sima ${m.base}%)<br>` +
+    `Kata: ${m.kata.toFixed(2)} Q | <b>Net Weight: ${m.net.toFixed(2)} Q</b>`;
+}
+const _addEntryMoist = addEntry;
+addEntry = function(type){
+  const before = entries.length;
+  const m = type==="sell" ? moistCalc() : null;
+  _addEntryMoist(type);
+  if(type!=="sell" || entries.length===before) return;
+  const e = entries[0];
+  if(e.type!=="sell") return;
+  const ratio = m.gross ? m.net/m.gross : 1;
+  e.moisture=m.moist; e.moistBase=m.base;
+  e.grossQty=+m.gross.toFixed(2); e.moistKata=+m.kata.toFixed(2);
+  e.qty=+m.net.toFixed(2);
+  if(e.items) e.items.forEach(it=>{
+    it.grossQty=it.qty;
+    it.qty=+(it.qty*ratio).toFixed(2);
+    it.amount=+(it.qty*it.rate).toFixed(2);
+  });
+  e.amount = e.items ? e.items.reduce((s,it)=>s+it.amount,0) : e.amount*ratio;
+  saveEntries(); openPage("sell");
+  showMsg("✅ Sell Save: Gross "+e.grossQty+"Q, Kata "+e.moistKata+"Q, Net "+e.qty+"Q");
+};
+const _itemsHtmlMoist = itemsHtml;
+itemsHtml = function(e){
+  let h = _itemsHtmlMoist(e);
+  if(e.type==="sell" && e.moisture)
+    h += `Ardrota: ${e.moisture}% (Sima ${e.moistBase}%) | Gross: ${e.grossQty}Q | Kata: ${e.moistKata}Q | <b>Net: ${e.qty}Q</b><br>`;
+  return h;
+};
+
+// --- 2) Notun Menu: Stock, Baki, Cash ---
+menus.splice(menus.findIndex(m=>m[0]==="password"),0,
+ ["stock","🌾 Stock"],["baki","🔴 Baki List"],["cashbook","💵 Cash/Bank"]);
+const _openPageAll = openPage;
+openPage = function(page){
+  if(!["stock","baki","cashbook"].includes(page)) return _openPageAll(page);
+  currentPage=page; appMsg.innerText="";
+  if(window.innerWidth<=760) sidebar.classList.add("closed");
+  document.querySelectorAll(".menu button").forEach(b=>
+    b.classList.toggle("active", b.dataset.page===page));
+  pageTitle.innerText = menus.find(m=>m[0]===page)[1];
+  ({stock:showStock, baki:showBaki, cashbook:showCash}[page])();
+  window.scrollTo(0,0);
+};
+function showStock(){
+  const map={};
+  ledgerEntries().forEach(e=>{
+    if(!["purchase","sell"].includes(e.type)) return;
+    (e.items||[]).forEach(it=>{
+      map[it.paddy]=map[it.paddy]||{kena:0,bikri:0,kata:0};
+      if(e.type==="purchase") map[it.paddy].kena+=+it.qty||0;
+      else{ map[it.paddy].bikri+=+it.qty||0;
+            map[it.paddy].kata+=(+it.grossQty||it.qty)-it.qty; }
+    });
+  });
+  const rows=Object.entries(map).map(([p,s])=>
+    `<tr><td>${esc(p)}</td><td class="num">${s.kena.toFixed(2)}</td>
+     <td class="num">${s.bikri.toFixed(2)}</td><td class="num">${s.kata.toFixed(2)}</td>
+     <td class="num"><b>${(s.kena-s.bikri-s.kata).toFixed(2)}</b></td></tr>`).join("");
+  content.innerHTML=`<div class="section"><h3>🌾 Stock (Quintal)</h3>
+   <div class="table-wrap"><table><thead><tr><th>Dhan</th><th class="num">Kena</th>
+   <th class="num">Bikri (Net)</th><th class="num">Ardrotay Kata</th>
+   <th class="num">Godown-e Ache</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <button class="green" onclick="downloadBackup()">⬇️ Excel Backup Download</button></div>`;
+}
+function showBaki(){
+  const names=[...new Set(ledgerEntries().map(e=>e.party).filter(Boolean))];
+  const rows=names.map(p=>{
+    const bal=sumParty(p,"sell","0000-01-01","9999-12-31")
+      +sumParty(p,"booking","0000-01-01","9999-12-31")
+      -sumParty(p,"purchase","0000-01-01","9999-12-31")
+      -sumParty(p,"payment","0000-01-01","9999-12-31");
+    const last=ledgerEntries().filter(e=>e.party===p)
+      .sort((a,b)=>b.date.localeCompare(a.date))[0];
+    const days=last?Math.floor((Date.now()-new Date(last.date))/864e5):0;
+    return {p,bal,days};
+  }).filter(r=>Math.abs(r.bal)>0.5).sort((a,b)=>b.bal-a.bal)
+   .map(r=>`<tr><td>${esc(r.p)}</td>
+     <td class="num" style="color:${r.bal>0?"red":"green"}"><b>${money(r.bal)}</b></td>
+     <td class="num">${r.days} din</td></tr>`).join("");
+  content.innerHTML=`<div class="section"><h3>🔴 Baki List</h3>
+   <p>Lal = apni paben, Sobuj = apni deben.</p>
+   <div class="table-wrap"><table><thead><tr><th>Party / Mill</th>
+   <th class="num">Balance</th><th class="num">Kotodin</th></tr></thead>
+   <tbody>${rows||'<tr><td colspan="3">Kono baki nei</td></tr>'}</tbody></table></div></div>`;
+}
+function showCash(){
+  const pay=ledgerEntries().filter(e=>e.type==="payment");
+  const got=pay.filter(e=>/sell|mill|receive|pawa/i.test(e.details||""))
+               .reduce((s,e)=>s+ +e.amount||0,0);
+  const gave=pay.reduce((s,e)=>s+ +e.amount||0,0)-got;
+  const exp=ledgerEntries().filter(e=>e.type==="expense")
+               .reduce((s,e)=>s+ +e.amount||0,0);
+  content.innerHTML=`<div class="section"><h3>💵 Cash / Bank</h3>
+   <p>Pawa: <b>${money(got)}</b><br>Dewa: <b>${money(gave)}</b><br>
+   Khoroch: <b>${money(exp)}</b><br><b>Hate Ache: ${money(got-gave-exp)}</b></p>
+   <p>Mill theke taka ele Payment-e details-e "Sell" likhe entry korben.</p></div>`;
+}
+
+// --- 3) Excel Backup ---
+function downloadBackup(){
+  const head="No,Date,Type,Party,Qty,GrossQty,Moisture,Kata,Amount,Status,By\n";
+  const body=entries.map(e=>[e.no,e.date,e.type,'"'+(e.party||"")+'"',
+    e.qty||"",e.grossQty||"",e.moisture||"",e.moistKata||"",e.amount||"",
+    e.status,e.by||""].join(",")).join("\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob(["\ufeff"+head+body],{type:"text/csv"}));
+  a.download="aadrika-backup-"+today()+".csv"; a.click();
+}
+
+// --- 4) Bill-e Ardrota + WhatsApp ---
+const _printBillAll = printBill;
+printBill = function(id){
+  _printBillAll(id);
+  const e=entries.find(x=>x.id===id); if(!e) return;
+  if(e.moisture) billPaper.insertAdjacentHTML("beforeend",
+   `<div class="dash"></div>Ardrota: ${e.moisture}% (Sima ${e.moistBase}%)<br>`+
+   `Gross: ${e.grossQty}Q | Kata: ${e.moistKata}Q | <b>Net: ${e.qty}Q</b>`);
+  const party=parties.find(p=>p.name===e.party);
+  const phone=party&&party.phone?"91"+String(party.phone).replace(/\D/g,"").slice(-10):"";
+  const txt=encodeURIComponent(
+    `Aadrika Agro Trading\n${(e.type||"").toUpperCase()} BILL ${e.no||""}\nDate: ${e.date}\n${e.party||""}\n`+
+    (e.items||[]).map(it=>`${it.paddy}: ${it.qty}Q @ ${it.rate} = ${it.amount}`).join("\n")+
+    (e.moisture?`\nArdrota: ${e.moisture}% (Sima ${e.moistBase}%) Gross ${e.grossQty}Q Kata ${e.moistKata}Q Net ${e.qty}Q`:"")+
+    `\nTotal: ₹${e.amount}`);
+  billPaper.insertAdjacentHTML("beforeend",
+   `<div class="no-print" style="text-align:center;margin-top:10px">
+    <a href="https://wa.me/${phone}?text=${txt}" target="_blank"
+     style="background:#25D366;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">
+     📲 WhatsApp-e Pathan</a></div>`);
+};
+
+// --- 5) Ke Delete Korlo ---
+["deleteEntry","removeEntry"].forEach(fn=>{
+  if(typeof window[fn]==="function"){
+    const orig=window[fn];
+    window[fn]=function(id){
+      const e=entries.find(x=>x.id===id);
+      if(e) e.deletedBy=myName()+" "+new Date().toLocaleString("en-IN");
+      return orig(id);
+    };
+  }
+});
+</script>
 </body>
 </html>
