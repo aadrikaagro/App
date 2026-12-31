@@ -1770,5 +1770,82 @@ new MutationObserver(()=>{
   }
 }).observe(billPaper,{childList:true});
 </script>
+ <script>
+// Admin: Sob Bill Edit
+let editingId=null;
+function editEntry(id){
+  if(!isAdmin())return;
+  const e=entries.find(x=>x.id===id);if(!e)return;
+  editingId=id;openPage(e.type);
+  setTimeout(()=>{
+    const set=(el,v)=>{if(!el)return;
+      if(el.tagName==="SELECT"&&v&&![...el.options].some(o=>o.value==v))
+        el.add(new Option(v,v));
+      el.value=v??"";};
+    set(document.getElementById("fDate"),e.date);
+    set(document.getElementById("fParty"),e.party);
+    set(document.getElementById("fNote"),e.note);
+    set(document.getElementById("fLoadingDate"),e.loadingDate);
+    set(document.getElementById("fLoadingPlace"),e.loadingPlace);
+    set(document.getElementById("fLink"),e.linkId);
+    set(document.getElementById("fAmount"),e.amount);
+    set(document.getElementById("fDetails"),e.details);
+    set(document.getElementById("fMode"),e.mode);
+    set(document.getElementById("fBeneficiary"),e.beneficiary);
+    const box=document.getElementById("billItems");
+    if(box){
+      box.innerHTML="";
+      (e.items&&e.items.length?e.items:[{paddy:e.details,qty:e.qty,rate:e.rate}])
+        .forEach(it=>addItemRow(it));
+      calcItems();
+    }
+    document.querySelectorAll("button").forEach(b=>{
+      if((b.getAttribute("onclick")||"").startsWith("add")){
+        b.textContent="✏️ Update "+(e.no||"Bill");
+        b.setAttribute("onclick","saveEdit()");
+      }
+    });
+    window.scrollTo(0,0);
+    showMsg("✏️ "+(e.no||"")+" Edit hochhe. Bodle Update chapin");
+  },100);
+}
+function saveEdit(){
+  const e=entries.find(x=>x.id===editingId);if(!e||!isAdmin())return;
+  const val=id=>{const el=document.getElementById(id);return el?el.value:"";};
+  e.date=val("fDate")||e.date;
+  if(val("fParty")&&val("fParty")!=="__new__")e.party=val("fParty");
+  e.note=val("fNote");
+  if(document.getElementById("fLoadingDate"))e.loadingDate=val("fLoadingDate");
+  if(document.getElementById("fLoadingPlace"))e.loadingPlace=val("fLoadingPlace");
+  if(document.getElementById("billItems")){
+    const items=collectItems();
+    if(!items.length||items.some(it=>!it.paddy||!it.qty||!it.rate))
+      return showMsg("❌ Item-e Paddy, Quantity, Rate sob dite hobe",false);
+    e.items=items;e.details=items.map(it=>it.paddy).join(", ");
+    e.qty=items.reduce((s,it)=>s+it.qty,0);
+    e.amount=items.reduce((s,it)=>s+it.amount,0);
+    e.rate=e.qty?Math.round(e.amount/e.qty*100)/100:0;
+  }else{
+    if(val("fAmount"))e.amount=+val("fAmount")||0;
+    if(document.getElementById("fDetails"))e.details=val("fDetails");
+    if(document.getElementById("fMode"))e.mode=val("fMode");
+    if(document.getElementById("fBeneficiary"))e.beneficiary=val("fBeneficiary");
+  }
+  e.editedBy=myName();e.editedAt=Date.now();
+  saveAll();editingId=null;openPage(e.type);
+  showMsg("✅ "+(e.no||"Bill")+" Update hoye geche");
+}
+new MutationObserver(()=>{
+  if(!isAdmin())return;
+  document.querySelectorAll('button[onclick^="printBill("]').forEach(b=>{
+    if(b.dataset.editAdded)return;b.dataset.editAdded=1;
+    const id=(b.getAttribute("onclick").match(/\d+/)||[])[0];
+    const eb=document.createElement("button");
+    eb.className="small gray";eb.textContent="✏️ Edit";
+    eb.onclick=()=>editEntry(Number(id));
+    b.after(eb);
+  });
+}).observe(document.getElementById("content"),{childList:true,subtree:true});
+</script>
 </body>
 </html>
