@@ -1513,5 +1513,48 @@ addEntry=function(type){
  showMsg("⏳ "+entry.no+" Saved. Admin Approval baki ache");
 };
 </script>
+ <script>
+// Sell: Purchase reference dekhabe, dhaner naam select thakbe, qty/rate faka
+onSellPurchase=function(sel){
+ const prev=sel.dataset.prev;
+ if(prev){
+  document.querySelectorAll(`.bill-item[data-purchase-id="${prev}"]`).forEach(r=>r.remove());
+  document.querySelectorAll(`.sell-ref[data-purchase-id="${prev}"]`).forEach(r=>r.remove());
+ }
+ sel.dataset.prev=sel.value||"";
+ const e=entries.find(x=>x.id===Number(sel.value));
+ if(!e){calcItems();sellInfo();return;}
+ if(selectedPurchaseIds().filter(id=>id===e.id).length>1){
+  showMsg("❌ "+e.no+" agei add kora ache",false);
+  sel.value="";sel.dataset.prev="";calcItems();sellInfo();return;
+ }
+ const ref=document.createElement("div");
+ ref.className="sell-ref";ref.dataset.purchaseId=e.id;
+ ref.style.cssText="background:#ffedd5;border:1px dashed #ea580c;border-radius:10px;padding:10px;margin:8px 0";
+ ref.innerHTML=`<b>📄 Purchase Bill: ${esc(e.no)} | ${esc(e.party)}</b><br>`+
+  itemsHtml(e)+
+  `Total: <b>${Number(e.qty||0).toFixed(2)} Quintal</b> | Baki: <b>${remainingQty(e).toFixed(2)} Quintal</b><br>`+
+  `<i>👇 Niche Mill Report onujayi Sell-er hisab bosan</i>`;
+ sel.insertAdjacentElement("afterend",ref);
+ if(document.querySelectorAll(".bill-item").length===1){
+  const r=document.querySelector(".bill-item");
+  if(!r.dataset.purchaseId&&!r.querySelector(".itemPaddy").value)r.remove();
+ }
+ addItemRow({paddy:(e.items&&e.items[0])?e.items[0].paddy:e.details});
+ const row=billItems.lastElementChild;
+ row.dataset.purchaseId=e.id;row.dataset.purchaseNo=e.no;row.dataset.party=e.party;
+ row.insertAdjacentHTML("afterbegin",`<b>Sell Item: ${esc(e.no)} | ${esc(e.party)}</b>`);
+ calcItems();sellInfo();
+};
+removePurchaseRow=function(btn){
+ const sel=btn.parentElement.querySelector(".sellPurchase");
+ if(sel.dataset.prev){
+  document.querySelectorAll(`.bill-item[data-purchase-id="${sel.dataset.prev}"]`).forEach(r=>r.remove());
+  document.querySelectorAll(`.sell-ref[data-purchase-id="${sel.dataset.prev}"]`).forEach(r=>r.remove());
+ }
+ btn.parentElement.previousElementSibling.remove();
+ btn.parentElement.remove();calcItems();sellInfo();
+};
+</script>
 </body>
 </html>
