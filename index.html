@@ -2054,16 +2054,13 @@ new MutationObserver(()=>{
 }).observe(document.getElementById("content"),{childList:true});
 </script>
  <script>
-// Login Page-e Search Thakbe Na
-const _addListSearch=addListSearch;
-addListSearch=function(){
-  if(!currentUser)return;
-  _addListSearch();
-};
+// Login Page-e Search Sorano (Password box dekhlei)
 setInterval(()=>{
-  if(!currentUser)
+  const loginVisible=[...document.querySelectorAll('input[type="password"]')]
+    .some(el=>el.offsetParent!==null);
+  if(loginVisible)
     document.querySelectorAll(".list-search").forEach(b=>b.remove());
-},500);
+},300);
 </script>
 </body>
 </html>
